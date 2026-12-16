@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Editar entrenamiento{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Editar sesión</div>
+      <h1>Editar entrenamiento</h1>
+      <p>Los resultados asociados no cambian; solo se actualiza la información de la sesión.</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'session_detail' session.pk %}" class="btn btn-outline-ink"><i class="bi bi-arrow-left me-1"></i>Volver a la sesión</a>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-lg-7">
+      <div class="panel panel-pad">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+          <div class="alert-prt alert-danger mb-3"><i class="bi bi-x-octagon-fill"></i><div>{% for error in form.non_field_errors %}{{ error }}<br>{% endfor %}</div></div>
+          {% endif %}
+          {% include "partials/field.html" with field=form.title %}
+          {% include "partials/field.html" with field=form.session_date %}
+          {% include "partials/field.html" with field=form.notes %}
+          <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-lime"><i class="bi bi-check2 me-1"></i>Guardar cambios</button>
+            <a href="{% url 'session_detail' session.pk %}" class="btn btn-outline-ink">Cancelar</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

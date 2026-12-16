@@ -1,0 +1,626 @@
+Intencion: qe quiere lograr-objetivo
+tener control sobre mis logros y que se puedan registrar en cualquier momento estando en un gimnasio o box de crossfit.
+
+Detalles: qe informacion debe incluir
+se debe controlar la informacion por cada usuario, es decir que debe tener logeo con cuenta google.
+en principio solo habrian dos movimiento para registrar los progresos: deadlift (peso muerto) y back squat (sentadilla) para el usuario tenga una idea de que debe hacer en sus primeros pasos, pero el usuario puede agregar mas movimientos y poner su progreso por ejemplo: Boxjumps 50 reps unbroken o snatch de 225lb
+
+Ejemplos: cada cierto tiempo en mi gimnasio llego a un maximo de peso en la barra o realizo un ejercicio como saltos a la caja y necesito recordar cuando y cual fue mi logro en determinado ejercicio o movimiento, como existen muchos movimiento debo poder agregar un movimiento a la lista, por que algunos movimiento no los quiero registrar; power snatch 185lb, squat snatch 215lb, double unders 100 unbroken, entre otros.
+
+Accion qe debe hacer la IA
+
+
+Limite restricciones o formatos especifico
+
+
+# **Diseño de arquitectura – PRT o PR Tracker**
+
+**plataforma web multiusuario para registrar, consultar y compartir récords personales y progresos de entrenamiento de CrossFit o gimnasio**.
+
+La arquitectura permitirá comenzar con una versión sencilla, pero tendrá una estructura que soporte crecimiento, nuevos tipos de ejercicios, estadísticas y eventualmente comunidades de gimnasios.
+
+Mi recomendación tecnológica se mantiene: **Python + Django + PostgreSQL**.
+
+## **1. Alcance funcional definitivo**
+
+Arquitectura propuesta – V1
+
+| Característica       | Definición                          |
+| -------------------- | ----------------------------------- |
+| Registro de usuarios | Público                             |
+| Inicio de sesión     | Google OAuth                        |
+| Perfil               | Personalizable                      |
+| Privacidad           | Privado por defecto                 |
+| Compartir logros     | Opcional                            |
+| Movimientos          | Biblioteca inicial + personalizados |
+| Seguimiento          | PRs + entrenamientos                |
+| Historial            | Completo                            |
+| Plataforma           | Web responsive                      |
+| Administración       | Panel Django                        |
+
+### **Tipos de usuarios**
+
+No necesitamos inicialmente roles complejos.
+
+1. **Usuario registrado:** administra sus entrenamientos, movimientos y récords.
+2. **Visitante:** puede consultar los perfiles y logros que sus propietarios hayan decidido compartir.
+3. **Administrador:** administra la plataforma, biblioteca de movimientos y usuarios.
+
+Un usuario podrá registrarse sin pertenecer a ningún gimnasio.
+
+## **2. Arquitectura tecnológica**
+
+**Frontend Web**
+
+HTML · Bootstrap · JavaScript · Chart.js
+
+Responsive: escritorio, tablet y móvil
+
+HTTPS / REST API
+
+**Backend – Django**
+
+Autenticación · Usuarios · PRs · Entrenamientos
+
+Django REST Framework
+
+**PostgreSQL**
+
+Usuarios, movimientos, registros
+
+**Google OAuth**
+
+Autenticación e identidad
+
+### **Tecnologías que utilizaría**
+
+| Componente               | Tecnología                        |
+| ------------------------ | --------------------------------- |
+| Lenguaje                 | Python 3.12 o superior compatible |
+| Framework                | Django                            |
+| API                      | Django REST Framework             |
+| Base de datos            | PostgreSQL                        |
+| Autenticación Google     | django-allauth                    |
+| Frontend                 | Bootstrap 5                       |
+| Gráficas                 | Chart.js                          |
+| Servidor de aplicaciones | Gunicorn                          |
+| Servidor web             | Nginx                             |
+| Sistema operativo        | AlmaLinux o Ubuntu                |
+| Control de versiones     | Git                               |
+
+Django con Bootstrap permite desarrollar más rápido, mantener bajos los costos y ofrecer una buena experiencia desde el celular.
+
+## **3. Diseño de base de datos**
+
+Esta es la parte más importante del proyecto.
+
+Debemos evitar una estructura que solamente permita almacenar pesos, porque los movimientos de CrossFit tienen diferentes formas de medición.
+
+Propongo organizar la base de datos en cuatro módulos:
+
+1. Usuarios y perfiles.
+2. Catálogo de movimientos.
+3. Entrenamientos.
+4. Récords personales y privacidad.
+
+### **3.1. Usuarios y perfiles**
+
+**Tabla:**`users`
+
+Utilizaría el modelo de usuario de Django personalizado desde el inicio.
+
+| Campo       | Tipo     | Descripción   |
+| ----------- | -------- | ------------- |
+| id          | BIGINT   | Identificador |
+| email       | VARCHAR  | Correo único  |
+| first_name  | VARCHAR  | Nombre        |
+| last_name   | VARCHAR  | Apellido      |
+| is_active   | BOOLEAN  | Estado        |
+| date_joined | DATETIME | Registro      |
+
+**Tabla:**`user_profiles`
+
+| Campo                 | Tipo    | Descripción          |
+| --------------------- | ------- | -------------------- |
+| id                    | BIGINT  | Identificador        |
+| user_id               | FK      | Usuario              |
+| username              | VARCHAR | Nombre público único |
+| display_name          | VARCHAR | Nombre visible       |
+| photo_url             | TEXT    | Fotografía           |
+| bio                   | TEXT    | Descripción          |
+| profile_visibility    | VARCHAR | PRIVATE / PUBLIC     |
+| preferred_weight_unit | VARCHAR | KG / LB              |
+| timezone              | VARCHAR | Zona horaria         |
+
+La autenticación de Google se manejará mediante las tablas de cuentas sociales de Django Allauth, vinculadas al usuario.
+
+**Importante:** el correo de Google no será la identidad pública del usuario. Utilizaremos un nombre de usuario independiente.
+
+### **3.2. Catálogo de movimientos**
+
+**Tabla:**`movements`
+
+Aquí estarán los movimientos disponibles para todos los usuarios y los creados individualmente.
+
+| Campo            | Tipo      | Descripción                     |
+| ---------------- | --------- | ------------------------------- |
+| id               | BIGINT    | Identificador                   |
+| owner_id         | FK / NULL | Propietario si es personalizado |
+| name             | VARCHAR   | Nombre                          |
+| slug             | VARCHAR   | Identificador                   |
+| category_id      | FK        | Categoría                       |
+| measurement_type | VARCHAR   | Tipo de medición                |
+| description      | TEXT      | Descripción                     |
+| is_system        | BOOLEAN   | Movimiento del sistema          |
+| is_active        | BOOLEAN   | Activo                          |
+
+Ejemplos de movimientos iniciales:
+
+
+**Deadlift**
+
+Peso · kg / lb
+
+**Back Squat**
+
+Peso · kg / lb
+
+
+**Power Snatch**
+
+Peso · kg / lb
+
+
+**Double Unders**
+
+Repeticiones
+
+Tipos de medición previstos:
+
+| Código   | Descripción  | Ejemplo     |
+| -------- | ------------ | ----------- |
+| LOAD     | Peso         | 185 lb      |
+| REPS     | Repeticiones | 100 reps    |
+| TIME     | Tiempo       | 45 segundos |
+| DISTANCE | Distancia    | 5 km        |
+| ROUNDS   | Rondas       | 12 rondas   |
+| CALORIES | Calorías     | 80 cal      |
+
+También agregaría una tabla `movement_categories` para organizar Weightlifting, Gymnastics, Strength, Conditioning, etc.
+
+### **3.3. Entrenamientos**
+
+Aquí comienza la diferencia entre guardar un récord y llevar un seguimiento de los entrenamientos.
+
+**Tabla:**`training_sessions`
+
+Representa una sesión de entrenamiento.
+
+| Campo        | Tipo     | Descripción       |
+| ------------ | -------- | ----------------- |
+| id           | BIGINT   | Identificador     |
+| user_id      | FK       | Propietario       |
+| session_date | DATETIME | Fecha             |
+| title        | VARCHAR  | Nombre opcional   |
+| notes        | TEXT     | Observaciones     |
+| created_at   | DATETIME | Fecha de creación |
+
+Ejemplo:
+
+- Fecha: 03/12/2026.
+- Título: Entrenamiento de fuerza.
+- Notas: Trabajo de fuerza y técnica.
+
+**Tabla:**`performance_entries`
+
+Almacena cada resultado obtenido durante el entrenamiento.
+
+| Campo            | Tipo           | Descripción         |
+| ---------------- | -------------- | ------------------- |
+| id               | BIGINT         | Identificador       |
+| user_id          | FK             | Propietario         |
+| session_id       | FK / NULL      | Sesión asociada     |
+| movement_id      | FK             | Movimiento          |
+| result_value     | DECIMAL        | Valor obtenido      |
+| unit             | VARCHAR        | kg, lb, reps, etc.  |
+| repetitions      | INTEGER / NULL | Repeticiones        |
+| is_unbroken      | BOOLEAN        | Sin interrupción    |
+| duration_seconds | INTEGER / NULL | Tiempo              |
+| notes            | TEXT           | Observaciones       |
+| performed_at     | DATETIME       | Fecha del resultado |
+| visibility       | VARCHAR        | PRIVATE / PUBLIC    |
+| created_at       | DATETIME       | Registro            |
+
+El `session_id` puede ser nulo. Esto permite registrar un logro rápidamente, sin tener que crear previamente una sesión.
+
+### **3.4. Récords personales**
+
+Aquí hay una decisión de diseño importante.
+
+No guardaría el PR como un simple campo dentro del movimiento.
+
+Los récords deben poder calcularse a partir de los resultados históricos, teniendo en cuenta el tipo de medición y la modalidad.
+
+Ejemplo:
+
+| Fecha     | Movimiento | Resultado | Modalidad |
+| --------- | ---------- | --------- | --------- |
+| Enero     | Deadlift   | 140 kg    | 1RM       |
+| Marzo     | Deadlift   | 150 kg    | 1RM       |
+| Junio     | Deadlift   | 160 kg    | 1RM       |
+| Diciembre | Deadlift   | 180 kg    | 1RM       |
+
+El sistema identifica automáticamente que 180 kg es el récord.
+
+Para optimizar las consultas, incluiría una tabla:
+
+`personal_records`
+
+| Campo                | Tipo     | Descripción                    |
+| -------------------- | -------- | ------------------------------ |
+| id                   | BIGINT   | Identificador                  |
+| user_id              | FK       | Propietario                    |
+| movement_id          | FK       | Movimiento                     |
+| metric_key           | VARCHAR  | Modalidad comparable           |
+| performance_entry_id | FK       | Resultado que estableció el PR |
+| achieved_at          | DATETIME | Fecha del récord               |
+| updated_at           | DATETIME | Actualización                  |
+
+Por ejemplo, un Deadlift de 1RM no debe compararse automáticamente con uno de 5RM.
+
+La clave `metric_key` permitirá separar esas categorías.
+
+Esta tabla será una proyección del historial: el dato original siempre estará en `performance_entries`.
+
+## **4. Relaciones entre las tablas**
+
+Este sería el modelo relacional propuesto:
+
+
+erDiagram
+    USERS ||--|| USER_PROFILES : tiene
+    USERS ||--o{ MOVEMENTS : crea
+    MOVEMENT_CATEGORIES ||--o{ MOVEMENTS : clasifica
+    USERS ||--o{ TRAINING_SESSIONS : realiza
+    USERS ||--o{ PERFORMANCE_ENTRIES : registra
+    TRAINING_SESSIONS o|--o{ PERFORMANCE_ENTRIES : contiene
+    MOVEMENTS ||--o{ PERFORMANCE_ENTRIES : corresponde
+    USERS ||--o{ PERSONAL_RECORDS : posee
+    MOVEMENTS ||--o{ PERSONAL_RECORDS : identifica
+    PERFORMANCE_ENTRIES ||--o| PERSONAL_RECORDS : establece
+
+    USERS {
+        bigint id PK
+        varchar email
+        varchar first_name
+        varchar last_name
+    }
+    USER_PROFILES {
+        bigint id PK
+        bigint user_id FK
+        varchar username
+        varchar profile_visibility
+        varchar preferred_weight_unit
+    }
+    MOVEMENT_CATEGORIES {
+        bigint id PK
+        varchar name
+    }
+    MOVEMENTS {
+        bigint id PK
+        bigint owner_id FK
+        bigint category_id FK
+        varchar name
+        varchar measurement_type
+        boolean is_system
+    }
+    TRAINING_SESSIONS {
+        bigint id PK
+        bigint user_id FK
+        datetime session_date
+        varchar title
+        text notes
+    }
+    PERFORMANCE_ENTRIES {
+        bigint id PK
+        bigint user_id FK
+        bigint session_id FK
+        bigint movement_id FK
+        decimal result_value
+        varchar unit
+        integer repetitions
+        boolean is_unbroken
+        datetime performed_at
+        varchar visibility
+    }
+    PERSONAL_RECORDS {
+        bigint id PK
+        bigint user_id FK
+        bigint movement_id FK
+        varchar metric_key
+        bigint performance_entry_id FK
+        datetime achieved_at
+    }
+
+--
+Agregaría índices y restricciones para asegurar:
+
+- Un usuario no puede duplicar su nombre público.
+- Un usuario solamente puede modificar sus propios registros.
+- No se puede asociar un registro de otro usuario a una sesión propia.
+- Un movimiento personalizado solo puede ser utilizado por su propietario, salvo que decida compartirlo.
+- No puede existir más de un PR vigente para la misma combinación de usuario, movimiento y modalidad.
+
+## **5. Reglas de negocio**
+
+Estas reglas son las que harán que la aplicación funcione correctamente.
+
+### **A. Registro de un nuevo resultado**
+
+Ejemplo: el usuario registra un Deadlift de 180 kg.
+
+1. Selecciona Deadlift.
+2. Introduce 180 kg.
+3. Selecciona 1 repetición.
+4. Introduce la fecha.
+5. Agrega una observación opcional.
+6. Define si quiere compartir el logro.
+7. Guarda.
+
+El sistema:
+
+- Guarda el resultado histórico.
+- Compara los resultados.
+
+
+### **B. Movimientos personalizados**
+
+Un usuario puede crear:
+
+- Squat Snatch.
+- Power Snatch.
+- Box Jumps.
+- Double Unders.
+- Muscle Ups.
+- Cualquier otro movimiento.
+
+El catálogo inicial no debe limitar al usuario.
+
+También permitiría que el usuario archive movimientos que no desea utilizar, sin eliminar los registros históricos.
+
+### **C. Privacidad**
+
+Implementaría dos niveles de privacidad:
+
+**Perfil personal**
+
+**Perfil público**
+
+Visible mediante enlace
+
+Configurable
+
+**Cada logro**
+
+**Privado**
+
+Solo el propietario puede verlo
+
+**Público**
+
+Puede aparecer en el perfil público
+
+Una regla fundamental: tener perfil público no significa que todos los entrenamientos sean públicos.
+
+La consulta pública debe filtrar los resultados compartidos. El backend debe aplicar estos filtros, no confiar en que el frontend oculte información.
+
+## **6. Pantallas de la aplicación**
+
+Organizaría la navegación de esta manera:
+
+**PR TRACKER**
+
+Propuesta visual
+
+**1. Dashboard**
+
+Resumen de PRs y actividad reciente
+
+**2. Mis PRs**
+
+Récords organizados por movimiento
+
+**3. Registrar progreso**
+
+Registro rápido de logros y entrenamientos
+
+**4. Estadísticas**
+
+Evolución de rendimiento e historial
+
+**5. Mi perfil**
+
+Datos personales y logros compartidos
+
+**6. Movimientos**
+
+Catálogo y movimientos personalizados
+
+### **Menú principal**
+
+- Dashboard
+- Mis PRs
+- Entrenamientos
+- Movimientos
+- Estadísticas
+- Mi perfil
+- Configuración
+
+## **7. API REST**
+
+Aunque inicialmente será una aplicación web, recomiendo construir el backend con una API REST desde el comienzo.
+
+Así no tendremos que reconstruir la lógica si en el futuro desarrollamos una aplicación Android.
+
+| Método | Endpoint                               | Función                  |
+| ------ | -------------------------------------- | ------------------------ |
+| GET    | `/api/v1/me/`                          | Usuario actual           |
+| GET    | `/api/v1/movements/`                   | Catálogo                 |
+| POST   | `/api/v1/movements/`                   | Crear movimiento         |
+| GET    | `/api/v1/sessions/`                    | Consultar entrenamientos |
+| POST   | `/api/v1/sessions/`                    | Crear entrenamiento      |
+| GET    | `/api/v1/performance/`                 | Historial                |
+| POST   | `/api/v1/performance/`                 | Registrar resultado      |
+| GET    | `/api/v1/personal-records/`            | Consultar PRs            |
+| GET    | `/api/v1/profiles/{username}/`         | Perfil público           |
+| GET    | `/api/v1/profiles/{username}/records/` | PRs compartidos          |
+
+Las operaciones de modificación y eliminación estarán limitadas al propietario.
+
+También implementaría paginación y filtros por movimiento, fechas y categoría.
+
+## **8. Organización del proyecto Django**
+
+No pondría toda la lógica en una sola aplicación. Separaría el proyecto en módulos:
+
+```
+crossfit_pr_tracker/
+│
+├── config/
+│   ├── settings/
+│   ├── urls.py
+│   └── asgi.py
+│
+├── apps/
+│   ├── accounts/
+│   │   ├── models.py
+│   │   ├── views.py
+│   │   └── serializers.py
+│   │
+│   ├── movements/
+│   │   ├── models.py
+│   │   ├── views.py
+│   │   └── serializers.py
+│   │
+│   ├── training/
+│   │   ├── models.py
+│   │   ├── views.py
+│   │   └── serializers.py
+│   │
+│   ├── performance/
+│   │   ├── models.py
+│   │   ├── services.py
+│   │   └── serializers.py
+│   │
+│   └── profiles/
+│       ├── models.py
+│       ├── views.py
+│       └── serializers.py
+│
+├── templates/
+├── static/
+├── manage.py
+└── requirements.txt
+```
+
+La lógica para determinar los récords estará en `performance/services.py`, no directamente en las vistas.
+
+Esto facilitará probar y mantener las reglas de negocio.
+
+## **9. Consideraciones importantes para evitar problemas futuros**
+
+Hay cinco decisiones técnicas que implementaría desde el principio.
+
+**1. Conversión de unidades**
+
+Guardar los pesos en una unidad normalizada, preferiblemente kilogramos, conservando la unidad de visualización del usuario.
+
+Por ejemplo:
+
+- 225 lb = 102.058 kg.
+- El usuario puede visualizar 225 lb o 102.06 kg.
+- Las comparaciones siempre utilizan valores normalizados.
+
+**2. PRs por modalidad**
+
+No mezclar resultados que no sean comparables.
+
+Por ejemplo:
+
+- Deadlift 1RM.
+- Deadlift 3RM.
+- Deadlift 5RM.
+
+Cada modalidad tendrá su propio récord.
+
+**3. Historial inalterable conceptualmente**
+
+Si un usuario elimina o corrige un resultado, se debe recalcular el PR correspondiente. No debemos conservar un récord que ya no está respaldado por el historial.
+
+**4. Seguridad**
+
+- Autenticación Google mediante OAuth.
+- Protección CSRF.
+- Validación de propiedad de registros.
+- Protección contra acceso a datos de otros usuarios (IDOR).
+- HTTPS obligatorio.
+- Variables sensibles fuera del código fuente.
+- Copias de seguridad automáticas.
+
+**5. Escalabilidad**
+
+No necesitamos Redis, Celery ni microservicios en la primera versión. Django, PostgreSQL, Gunicorn y Nginx son suficientes.
+
+# **10. Plan de desarrollo**
+
+Lo dividiría en cuatro etapas:
+
+1. **Etapa 1 – Fundación**
+   - Crear proyecto Django.
+   - Configurar PostgreSQL.
+   - Modelo de usuario.
+   - Inicio de sesión Google.
+   - Perfil de usuario.
+   - Catálogo inicial de movimientos.
+2. **Etapa 2 – Registro de rendimiento**
+   - Registrar entrenamientos.
+   - Registrar resultados.
+   - Crear movimientos personalizados.
+   - Historial de progresos.
+   - Cálculo automático de PRs.
+3. **Etapa 3 – Experiencia de usuario**
+   - Dashboard.
+   - Estadísticas y gráficas.
+   - Configuración de privacidad.
+   - Perfiles públicos.
+   - Compartir logros mediante enlaces.
+
+
+## **11. Mi propuesta final de arquitectura**
+
+**PR Tracker**
+
+Arquitectura definida
+
+# **Django + PostgreSQL**
+
+Aplicación web multiusuario con autenticación Google.
+
+| Elemento      | Decisión                  |
+| ------------- | ------------------------- |
+| Backend       | Django                    |
+| Base de datos | PostgreSQL                |
+| Frontend      | Bootstrap 5               |
+| Login         | Google OAuth              |
+| Usuarios      | Registro público          |
+| Privacidad    | Por perfil y registro     |
+| Movimientos   | Globales y personalizados |
+| Seguimiento   | PRs y entrenamientos      |
+| API           | REST                      |
+| Hosting       | VPS económico             |
+| Android       | Posible evolución         |
+
+no limitar la aplicación al concepto de récord personal. El usuario debe poder registrar un resultado aunque no sea un PR. Así podrá llevar un seguimiento real de su entrenamiento, identificar mejoras y consultar sus marcas históricas.
+
+Con esta arquitectura podemos desarrollar una primera versión funcional sin sobredimensionar el proyecto.
+

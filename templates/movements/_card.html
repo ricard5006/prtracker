@@ -1,0 +1,46 @@
+<div class="movement-card {% if movement.is_archived %}archived{% endif %}">
+  <div class="movement-card-top">
+    <div class="movement-icon">
+      {% if movement.category.slug == 'weightlifting' %}<i class="bi bi-lightning-charge-fill"></i>
+      {% elif movement.category.slug == 'gymnastics' %}<i class="bi bi-person-arms-up"></i>
+      {% elif movement.category.slug == 'conditioning' %}<i class="bi bi-heart-pulse-fill"></i>
+      {% else %}<i class="bi bi-bar-chart-line-fill"></i>{% endif %}
+    </div>
+    <div class="d-flex flex-wrap gap-1 justify-content-end">
+      {% if movement.is_system %}
+      <span class="pill pill-lime">Biblioteca base</span>
+      {% elif movement.is_shared %}
+      <span class="pill pill-orange">Compartido</span>
+      {% else %}
+      <span class="pill pill-neutral">Personalizado</span>
+      {% endif %}
+      {% if movement.is_archived %}<span class="pill pill-outline">Archivado</span>{% endif %}
+    </div>
+  </div>
+  <h3>{{ movement.name }}</h3>
+  <div class="category">{{ movement.category.name }} · {{ movement.measurement_label }}</div>
+  {% if movement.description %}<p class="description">{{ movement.description }}</p>{% else %}<p class="description">&nbsp;</p>{% endif %}
+  {% if not movement.is_system and movement.owner_id != user.id %}
+  <div class="owner-tag mb-2"><i class="bi bi-person me-1"></i>Compartido por @{{ movement.owner.profile.username }}</div>
+  {% endif %}
+  {% if movement.is_shared and movement.owner_id == user.id %}
+  <div class="owner-tag mb-2"><i class="bi bi-people me-1"></i>Visible para otros atletas</div>
+  {% endif %}
+  <div class="movement-actions">
+    {% if not movement.is_archived %}
+    <a href="{% url 'log_entry' %}?movement={{ movement.id }}" class="btn btn-lime"><i class="bi bi-plus-lg me-1"></i>Registrar</a>
+    {% endif %}
+    {% if not movement.is_system and movement.owner_id == user.id %}
+    <a href="{% url 'movement_edit' movement.pk %}" class="btn btn-outline-ink"><i class="bi bi-pencil"></i> Editar</a>
+    {% endif %}
+    <form method="post" action="{% url 'movement_toggle_archive' movement.pk %}" class="ms-auto">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% if movement.is_archived %}
+      <button type="submit" class="btn btn-outline-ink" title="Volver a mostrar este movimiento"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
+      {% else %}
+      <button type="submit" class="btn btn-outline-ink" title="Ocultarlo del catálogo sin borrar su historial"><i class="bi bi-archive me-1"></i>Archivar</button>
+      {% endif %}
+    </form>
+  </div>
+</div>

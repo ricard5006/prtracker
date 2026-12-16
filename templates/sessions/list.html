@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Entrenamientos{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Sesiones de entrenamiento</div>
+      <h1>Entrenamientos</h1>
+      <p>Agrupa tus resultados en sesiones cuando quieras llevar el contexto completo. Registrar un logro rápido sin sesión también es válido.</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'log_entry' %}" class="btn btn-lime"><i class="bi bi-plus-lg me-1"></i>Registro rápido</a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8 order-2 order-lg-1">
+      {% if sessions %}
+      <div class="row g-3">
+        {% for session in sessions %}
+        <div class="col-md-6">
+          <a class="session-card h-100" href="{% url 'session_detail' session.pk %}">
+            <div class="d-flex justify-content-between gap-3">
+              <div class="session-date">{{ session.session_date|date:"d" }}<span>{{ session.session_date|date:"M Y" }}</span></div>
+              <div class="text-end">
+                <span class="badge-prt badge-private">{{ session.entry_count }} resultado{{ session.entry_count|pluralize:"s" }}</span>
+                {% if session.public_entry_count %}<div class="mt-1"><span class="badge-prt badge-public"><i class="bi bi-globe2"></i> {{ session.public_entry_count }} público{{ session.public_entry_count|pluralize:"s" }}</span></div>{% endif %}
+              </div>
+            </div>
+            <h4 class="mt-3">{{ session.display_title }}</h4>
+            {% if session.notes %}<p class="session-meta mb-0">{{ session.notes|truncatechars:90 }}</p>{% endif %}
+            <div class="session-meta mt-2"><i class="bi bi-clock me-1"></i>{{ session.session_date|date:"H:i" }} · <span class="fw-semibold">Ver sesión <i class="bi bi-arrow-right"></i></span></div>
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="panel">
+        <div class="empty-state">
+          <div class="empty-icon"><i class="bi bi-calendar2-week"></i></div>
+          <h3>Sin entrenamientos todavía</h3>
+          <p>Crea una sesión para agrupar los resultados de un día de entrenamiento. Puedes añadir resultados ahora o después.</p>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="col-lg-4 order-1 order-lg-2">
+      <div class="panel panel-pad position-sticky" style="top: 96px">
+        <div class="eyebrow mb-2"><span class="dot"></span> Nueva sesión</div>
+        <h2 class="panel-title mb-3">Registrar entrenamiento</h2>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+          <div class="alert-prt alert-danger mb-3"><i class="bi bi-x-octagon-fill"></i><div>{% for error in form.non_field_errors %}{{ error }}<br>{% endfor %}</div></div>
+          {% endif %}
+          {% include "partials/field.html" with field=form.title %}
+          {% include "partials/field.html" with field=form.session_date %}
+          {% include "partials/field.html" with field=form.notes %}
+          <div class="d-grid">
+            <button type="submit" class="btn btn-ink"><i class="bi bi-calendar2-plus me-1"></i>Crear entrenamiento</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

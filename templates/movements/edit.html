@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Editar {{ movement.name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Movimiento personalizado</div>
+      <h1>Editar movimiento</h1>
+      <p>Cambia el nombre, la categoría, la descripción o si lo compartes con otros atletas.</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'movement_list' %}" class="btn btn-outline-ink"><i class="bi bi-arrow-left me-1"></i>Volver</a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="panel panel-pad">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+          <div class="alert-prt alert-danger mb-3"><i class="bi bi-x-octagon-fill"></i><div>{% for error in form.non_field_errors %}{{ error }}<br>{% endfor %}</div></div>
+          {% endif %}
+          <div class="row g-3">
+            <div class="col-md-7">{% include "partials/field.html" with field=form.name %}</div>
+            <div class="col-md-5">{% include "partials/field.html" with field=form.category %}</div>
+            <div class="col-md-7">{% include "partials/field.html" with field=form.measurement_type %}</div>
+            <div class="col-md-5">
+              <div class="form-check mt-md-3">
+                {{ form.is_shared }}
+                <label class="form-check-label" for="{{ form.is_shared.id_for_label }}">Compartir con otros atletas</label>
+              </div>
+            </div>
+            <div class="col-12">{% include "partials/field.html" with field=form.description %}</div>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-lime"><i class="bi bi-check2 me-1"></i>Guardar cambios</button>
+            <a href="{% url 'movement_list' %}" class="btn btn-outline-ink">Cancelar</a>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="panel panel-pad">
+        <h2 class="panel-title mb-3">Estado del movimiento</h2>
+        <ul class="list-clean">
+          <li><span class="text-muted">Tipo de medición:</span> {{ movement.measurement_label }}</li>
+          <li><span class="text-muted">Registros asociados:</span> {{ movement.performance_entries.count }}</li>
+          <li><span class="text-muted">PRs vigentes:</span> {{ movement.personal_records.count }}</li>
+          <li><span class="text-muted">Compartido:</span> {% if movement.is_shared %}Sí{% else %}No{% endif %}</li>
+        </ul>
+        <div class="form-hint-box mt-3 mb-0">
+          <i class="bi bi-info-circle-fill me-1"></i>
+          {% if movement.has_entries %}Ya existen resultados con este movimiento, así que el tipo de medición no se puede cambiar. El nombre y la descripción sí.
+          {% else %}Aún no hay resultados. Puedes cambiar el tipo de medición mientras el movimiento esté vacío.{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

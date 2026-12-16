@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load prt_format %}
+
+{% block title %}Historial{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Todos tus resultados</div>
+      <h1>Historial</h1>
+      <p>Cada resultado que has registrado, sea PR o no. Edita o elimina cualquier entrada y los récords se recalculan.</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'log_entry' %}" class="btn btn-lime"><i class="bi bi-plus-lg me-1"></i>Registrar progreso</a>
+      <a href="{% url 'stats' %}" class="btn btn-outline-ink"><i class="bi bi-graph-up me-1"></i>Estadísticas</a>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header flex-wrap">
+      <div>
+        <h2 class="panel-title">Resultados</h2>
+        <div class="small text-muted">{{ total_count }} registro{{ total_count|pluralize:"s" }}{% if selected_movement %} de {{ selected_movement.name }}{% endif %}</div>
+      </div>
+      <form method="get" class="d-flex align-items-center gap-2">
+        <label class="form-label mb-0" for="movement-filter">Movimiento</label>
+        <select name="movement" id="movement-filter" class="form-select form-select-sm" data-auto-submit>
+          <option value="">Todos</option>
+          {% for movement in movements %}
+          <option value="{{ movement.id }}" {% if selected_movement and selected_movement.id == movement.id %}selected{% endif %}>{{ movement.name }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+    {% include "partials/entries_table.html" with entries=entries show_session=True show_actions=True %}
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="px-3 pb-3">
+      {% include "partials/pagination.html" %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

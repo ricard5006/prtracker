@@ -1,0 +1,26 @@
+# Secretos y entorno local
+.env
+.env.*
+secrets/
+
+# Datos locales de desarrollo
+db.sqlite3
+db.sqlite3-*
+staticfiles/
+media/
+
+# Entornos virtuales y cachés
+.venv/
+venv/
+**/__pycache__/
+*.py[cod]
+*.log
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Herramientas y control de versiones
+.git/
+.gitignore
+.idea/
+.vscode/

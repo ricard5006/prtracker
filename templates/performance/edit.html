@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load prt_format %}
+
+{% block title %}Editar resultado{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Corregir historial</div>
+      <h1>Editar resultado</h1>
+      <p>Al guardar, los PRs afectados se recalculan. Si este resultado era un PR y ya no lo es, el siguiente mejor ocupará su lugar.</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'history' %}" class="btn btn-outline-ink"><i class="bi bi-arrow-left me-1"></i>Volver al historial</a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="panel panel-pad">
+        {% include "performance/_entry_form.html" %}
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="panel panel-pad mb-4">
+        <h2 class="panel-title mb-3">Registro actual</h2>
+        <div class="small-caps text-muted">{{ entry.movement.name }} · {{ entry.metric_label }}</div>
+        <div class="display-font mt-1" style="font-size:2.8rem">{{ entry|display_value:preferred_unit }}</div>
+        <ul class="list-clean mt-3">
+          <li><span class="text-muted">Fecha:</span> {{ entry.performed_at|date:"j M Y, H:i" }}</li>
+          <li><span class="text-muted">Visibilidad:</span> {% if entry.is_public %}Público{% else %}Privado{% endif %}</li>
+          <li><span class="text-muted">Sesión:</span> {% if entry.session %}{{ entry.session.display_title }}{% else %}Sin sesión{% endif %}</li>
+          <li><span class="text-muted">Creado:</span> {{ entry.created_at|date:"j M Y, H:i" }}</li>
+        </ul>
+      </div>
+      <div class="panel panel-pad">
+        <h2 class="panel-title mb-2">Zona sensible</h2>
+        <p class="small text-muted">Eliminar este resultado es permanente. El historial y el PR se recalcularán automáticamente.</p>
+        <form method="post" action="{% url 'entry_delete' entry.pk %}" data-confirm="¿Eliminar este resultado de forma permanente?">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'history' %}">
+          <button type="submit" class="btn btn-outline-ink w-100"><i class="bi bi-trash3 me-1"></i>Eliminar resultado</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ movement_config|json_script:"movement-config" }}
+{{ preferred_unit|json_script:"preferred-unit-data" }}
+{% endblock %}

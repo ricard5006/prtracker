@@ -1,0 +1,87 @@
+<form method="post" novalidate class="entry-form">
+  {% csrf_token %}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+  {% if form.non_field_errors %}
+  <div class="alert-prt alert-danger mb-3">
+    <i class="bi bi-x-octagon-fill"></i>
+    <div>{% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+  </div>
+  {% endif %}
+
+  <div class="mb-3">
+    <label class="form-label" for="{{ form.movement.id_for_label }}">Movimiento <span class="text-danger">*</span></label>
+    {{ form.movement }}
+    {% for error in form.movement.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+  </div>
+
+  <div class="form-hint-box">
+    <i class="bi bi-info-circle-fill me-1"></i>
+    <span id="movement-hint">Elige un movimiento para ver cómo se registra.</span>
+    <span class="d-block mt-1 small fw-bold text-uppercase" id="metric-preview" style="letter-spacing:.04em"></span>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-7" id="result-group">
+      <label class="form-label" for="{{ form.result_value.id_for_label }}" id="result-label">Resultado <span class="text-danger">*</span></label>
+      {{ form.result_value }}
+      {% for error in form.result_value.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="col-5" id="unit-field">
+      <label class="form-label" for="{{ form.unit.id_for_label }}">Unidad <span class="text-danger">*</span></label>
+      {{ form.unit }}
+      {% for error in form.unit.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-5" id="reps-field">
+      <label class="form-label" for="{{ form.repetitions.id_for_label }}">Repeticiones</label>
+      {{ form.repetitions }}
+      <div class="form-text">Selecciona la modalidad: 1RM, 3RM, 5RM…</div>
+      {% for error in form.repetitions.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="col-md-7 d-flex align-items-center" id="unbroken-field">
+      <div class="form-check mt-3">
+        {{ form.is_unbroken }}
+        <label class="form-check-label" for="{{ form.is_unbroken.id_for_label }}">Serie sin interrupción (unbroken)</label>
+        <div class="form-text">Se compara por separado de las series con cortes.</div>
+        {% for error in form.is_unbroken.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section-label">Contexto del resultado</div>
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label" for="{{ form.performed_at.id_for_label }}">Fecha y hora <span class="text-danger">*</span></label>
+      {{ form.performed_at }}
+      {% for error in form.performed_at.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="{{ form.session.id_for_label }}">Entrenamiento</label>
+      {{ form.session }}
+      {% if form.session.help_text %}<div class="form-text">{{ form.session.help_text }}</div>{% endif %}
+      {% for error in form.session.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+    </div>
+  </div>
+
+  <div class="mb-3 mt-3">
+    <label class="form-label" for="{{ form.notes.id_for_label }}">Observaciones</label>
+    {{ form.notes }}
+    {% for error in form.notes.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+  </div>
+
+  <div class="mb-4">
+    <label class="form-label" for="{{ form.visibility.id_for_label }}">Visibilidad</label>
+    {{ form.visibility }}
+    <div class="form-text">Privado: solo tú. Público: puede aparecer en tu perfil compartido si tu perfil también es público.</div>
+    {% for error in form.visibility.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+  </div>
+
+  <div class="d-grid">
+    <button type="submit" class="btn btn-lime btn-lg"><i class="bi bi-check2-circle me-1"></i>{% if entry %}Guardar cambios{% else %}Guardar resultado{% endif %}</button>
+  </div>
+  <div class="text-center small text-muted mt-2">El PR y las estadísticas se actualizan automáticamente.</div>
+</form>

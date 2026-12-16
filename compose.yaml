@@ -1,0 +1,51 @@
+# Entorno local con Podman: PostgreSQL + Django/Gunicorn.
+# Uso: podman compose --env-file .env.container up -d --build
+# Este compose usa config.settings.dev (HTTP local, login demo y Google opcional).
+# Para producción usa config.settings.prod detrás de un proxy con TLS.
+
+services:
+  db:
+    image: docker.io/library/postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-prt}
+      POSTGRES_USER: ${POSTGRES_USER:-prt}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - prt_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-prt} -d $${POSTGRES_DB:-prt}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: localhost/prt-web:dev
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.dev}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-prt}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-prt}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      ENABLE_DEV_LOGIN: ${ENABLE_DEV_LOGIN:-True}
+      DJANGO_TIME_ZONE: ${DJANGO_TIME_ZONE:-America/Bogota}
+      SEED_DEMO: ${SEED_DEMO:-0}
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  prt_pgdata:
+    name: prt_pgdata

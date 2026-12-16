@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Perfil no disponible{% endblock %}
+{% block meta_description %}El perfil que buscas es privado o no existe.{% endblock %}
+{% block main_class %}app-main pt-0{% endblock %}
+
+{% block content %}
+<section class="auth-page">
+  <div class="auth-card text-center" style="max-width: 560px">
+    <div class="empty-icon mx-auto"><i class="bi bi-lock"></i></div>
+    <div class="eyebrow mt-4" style="justify-content:center"><span class="dot"></span> Perfil privado o inexistente</div>
+    <h1 class="mt-2" style="font-size:2.2rem">Este perfil no está<br>disponible.</h1>
+    <p>El atleta decidió mantener su perfil en privado, o el enlace no corresponde a ningún perfil de PR Tracker. Si tienes el enlace correcto, pídele que lo haga público desde su configuración.</p>
+    <div class="d-flex flex-wrap gap-2 justify-content-center mt-4">
+      {% if user.is_authenticated %}
+      <a href="{% url 'dashboard' %}" class="btn btn-lime"><i class="bi bi-speedometer2 me-1"></i>Ir a mi dashboard</a>
+      {% else %}
+      <a href="{% url 'landing' %}" class="btn btn-lime"><i class="bi bi-house me-1"></i>Volver al inicio</a>
+      <a href="{% url 'account_login' %}" class="btn btn-outline-ink">Iniciar sesión</a>
+      {% endif %}
+    </div>
+    <p class="auth-fineprint mt-4 mb-0"><i class="bi bi-shield-lock me-1"></i> En PR Tracker los perfiles y los resultados son privados por defecto.</p>
+  </div>
+</section>
+{% endblock %}

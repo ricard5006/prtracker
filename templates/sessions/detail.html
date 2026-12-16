@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}{{ session.display_title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> {{ session.session_date|date:"l, j \d\e F \d\e Y · H:i" }}</div>
+      <h1>{{ session.display_title }}</h1>
+      <p>{% if session.notes %}{{ session.notes }}{% else %}Sesión sin notas. Puedes añadirlas editando el entrenamiento.{% endif %}</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'log_entry' %}?session={{ session.pk }}" class="btn btn-lime"><i class="bi bi-plus-lg me-1"></i>Añadir resultado</a>
+      <a href="{% url 'session_edit' session.pk %}" class="btn btn-outline-ink"><i class="bi bi-pencil me-1"></i>Editar</a>
+      <form method="post" action="{% url 'session_delete' session.pk %}" data-confirm="¿Eliminar este entrenamiento? Sus resultados se conservarán sin sesión asociada.">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-ink" title="Eliminar entrenamiento"><i class="bi bi-trash3"></i></button>
+      </form>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="stat-tile">
+        <div class="stat-label">Resultados</div>
+        <div class="stat-number">{{ entries|length }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-tile">
+        <div class="stat-label">PRs logrados</div>
+        <div class="stat-number">{{ pr_count }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6">
+      <div class="stat-tile d-flex align-items-center justify-content-between gap-3">
+        <div>
+          <div class="stat-label">Fecha de la sesión</div>
+          <div class="fw-bold">{{ session.session_date|date:"j M Y, H:i" }}</div>
+        </div>
+        <a href="{% url 'session_list' %}" class="btn btn-sm btn-outline-ink"><i class="bi bi-arrow-left me-1"></i>Todas las sesiones</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Resultados de la sesión</h2>
+      <a href="{% url 'log_entry' %}?session={{ session.pk }}" class="panel-link"><i class="bi bi-plus-lg"></i> Añadir resultado</a>
+    </div>
+    {% include "partials/entries_table.html" with entries=entries preferred_unit=user.profile.preferred_weight_unit show_session=False show_actions=True %}
+  </div>
+</div>
+{% endblock %}

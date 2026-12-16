@@ -1,0 +1,54 @@
+# /etc/nginx/sites-available/prtracker
+# Sustituye prtracker.example.com y las rutas de certificados.
+# Certbot puede reescribir este archivo para añadir TLS automáticamente.
+
+upstream prtracker_app {
+    server 127.0.0.1:8001;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name prtracker.example.com;
+
+    return 301 https://$host$request_uri;
+}
+
+server {
+    # En nginx 1.25+ puedes sustituir "http2" en listen por: http2 on;
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name prtracker.example.com;
+
+    ssl_certificate /etc/letsencrypt/live/prtracker.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/prtracker.example.com/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    client_max_body_size 10m;
+
+    access_log /var/log/nginx/prtracker.access.log;
+    error_log /var/log/nginx/prtracker.error.log;
+
+    # Estáticos recolectados con `collectstatic`.
+    # Si prefieres servirlos solo con WhiteNoise, elimina este bloque.
+    location /static/ {
+        alias /srv/prtracker/staticfiles/;
+        access_log off;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    location / {
+        proxy_pass http://prtracker_app;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "";
+        proxy_redirect off;
+        proxy_read_timeout 60s;
+    }
+}

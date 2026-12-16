@@ -1,0 +1,69 @@
+{% load prt_format %}
+<div class="table-responsive">
+  <table class="table table-prt align-middle">
+    <thead>
+      <tr>
+        <th>Movimiento</th>
+        <th>Resultado</th>
+        <th>Modalidad</th>
+        <th>Fecha</th>
+        {% if show_session %}<th>Sesión</th>{% endif %}
+        <th>Visibilidad</th>
+        {% if show_actions %}<th class="text-end">Acciones</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in entries %}
+      <tr>
+        <td>
+          <div class="movement-name">{{ entry.movement.name }}</div>
+          <div class="small text-muted">{{ entry.movement.category.name }}</div>
+        </td>
+        <td>
+          <span class="result">{{ entry|display_value:preferred_unit }}</span>
+        </td>
+        <td>
+          <div class="d-flex flex-wrap gap-1">
+            <span class="badge-prt badge-private">{{ entry.metric_label }}</span>
+            {% if entry.personal_record %}<span class="badge-prt badge-pr"><i class="bi bi-trophy-fill"></i> PR</span>{% endif %}
+          </div>
+        </td>
+        <td class="text-nowrap">
+          <div>{{ entry.performed_at|date:"j M Y" }}</div>
+          <div class="small text-muted">{{ entry.performed_at|date:"H:i" }}</div>
+        </td>
+        {% if show_session %}
+        <td>
+          {% if entry.session %}
+          <a href="{% url 'session_detail' entry.session.pk %}" class="small fw-semibold">{{ entry.session.display_title|truncatechars:24 }}</a>
+          {% else %}<span class="small text-muted">Registro rápido</span>{% endif %}
+        </td>
+        {% endif %}
+        <td>
+          {% if entry.visibility == 'PUBLIC' %}
+          <span class="badge-prt badge-public"><i class="bi bi-globe2"></i> Público</span>
+          {% else %}
+          <span class="badge-prt badge-private"><i class="bi bi-lock"></i> Privado</span>
+          {% endif %}
+        </td>
+        {% if show_actions %}
+        <td class="text-end text-nowrap">
+          <a href="{% url 'entry_edit' entry.pk %}" class="btn-icon" title="Editar resultado" aria-label="Editar resultado"><i class="bi bi-pencil"></i></a>
+          <form method="post" action="{% url 'entry_delete' entry.pk %}" class="d-inline" data-confirm="¿Eliminar este resultado? Los PRs se recalcularán automáticamente.">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="btn-icon danger" title="Eliminar resultado" aria-label="Eliminar resultado"><i class="bi bi-trash3"></i></button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="{% if show_actions and show_session %}7{% elif show_actions or show_session %}6{% else %}5{% endif %}" class="text-center text-muted py-4">
+          Todavía no hay resultados{% if show_session %} en este entrenamiento{% endif %}.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Configuración{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Preferencias y privacidad</div>
+      <h1>Configuración</h1>
+      <p>Ajusta cómo se muestran tus resultados y quién puede verlos. Tu perfil y cada logro son privados por defecto.</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'profile' %}" class="btn btn-outline-ink"><i class="bi bi-person me-1"></i>Editar perfil</a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="panel panel-pad">
+        <h2 class="panel-title mb-1">Preferencias</h2>
+        <p class="small text-muted mb-4">La unidad de peso afecta a cómo ves tus marcas. Internamente siempre guardamos los pesos normalizados en kilogramos.</p>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+          <div class="alert-prt alert-danger mb-3"><i class="bi bi-x-octagon-fill"></i><div>{% for error in form.non_field_errors %}{{ error }}<br>{% endfor %}</div></div>
+          {% endif %}
+          <div class="row g-3">
+            <div class="col-md-6">{% include "partials/field.html" with field=form.first_name %}</div>
+            <div class="col-md-6">{% include "partials/field.html" with field=form.last_name %}</div>
+            <div class="col-12">{% include "partials/field.html" with field=form.profile_visibility %}</div>
+            <div class="col-md-6">{% include "partials/field.html" with field=form.preferred_weight_unit %}</div>
+            <div class="col-md-6">{% include "partials/field.html" with field=form.timezone %}</div>
+          </div>
+          <div class="form-hint-box">
+            <i class="bi bi-shield-lock-fill me-1"></i>
+            Perfil privado: solo tú puedes abrir tu enlace. Perfil público: cualquiera puede ver tu perfil, pero solo los PRs marcados como públicos.
+          </div>
+          <button type="submit" class="btn btn-lime"><i class="bi bi-check2 me-1"></i>Guardar configuración</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="panel panel-pad mb-4">
+        <h2 class="panel-title mb-3">Cuenta</h2>
+        <ul class="list-clean">
+          <li><span class="text-muted">Correo:</span> {{ user.email }}</li>
+          <li><span class="text-muted">Nombre público:</span> @{{ profile.username }}</li>
+          <li><span class="text-muted">Miembro desde:</span> {{ user.date_joined|date:"j M Y" }}</li>
+          <li><span class="text-muted">Método de acceso:</span> Google OAuth</li>
+        </ul>
+        <p class="small text-muted mt-3 mb-0">Tu correo nunca se muestra como identidad pública. Puedes cambiarlo desde tu cuenta de Google.</p>
+      </div>
+
+      <div class="panel panel-pad">
+        <h2 class="panel-title mb-3">Cuentas vinculadas</h2>
+        {% if social_accounts %}
+        <ul class="list-clean">
+          {% for account in social_accounts %}
+          <li class="d-flex justify-content-between align-items-center gap-2">
+            <span><i class="bi bi-google me-1"></i>{{ account.provider|capfirst }}</span>
+            <span class="small text-muted">Vinculada</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="small text-muted">No hay cuentas sociales vinculadas en esta sesión.</p>
+        {% endif %}
+        <a href="{% url 'socialaccount_connections' %}" class="btn btn-outline-ink w-100 mt-3"><i class="bi bi-link-45deg me-1"></i>Gestionar conexiones</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

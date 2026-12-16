@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load prt_format %}
+
+{% block title %}Mis PRs{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Récords personales vigentes</div>
+      <h1>Mis PRs</h1>
+      <p>Tu mejor marca actual por movimiento y modalidad. Se calcula automáticamente desde tu historial: si corriges o eliminas un resultado, el PR se actualiza.</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'log_entry' %}" class="btn btn-lime"><i class="bi bi-plus-lg me-1"></i>Registrar progreso</a>
+    </div>
+  </div>
+
+  {% if categories %}
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="{% url 'record_list' %}" class="btn btn-sm {% if not selected_category %}btn-ink{% else %}btn-outline-ink{% endif %}">Todas</a>
+    {% for category in categories %}
+    <a href="{% url 'record_list' %}?category={{ category.slug }}" class="btn btn-sm {% if selected_category == category.slug %}btn-ink{% else %}btn-outline-ink{% endif %}">{{ category.name }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if record_groups %}
+  <div class="row g-4">
+    {% for group in record_groups %}
+    <div class="col-lg-6">
+      <div class="record-group">
+        <div class="record-group-head">
+          <div>
+            <div class="small-caps text-muted mb-1">{{ group.movement.category.name }} · {{ group.movement.measurement_label }}</div>
+            <h3>{{ group.movement.name }}</h3>
+          </div>
+          <a href="{% url 'log_entry' %}?movement={{ group.movement.id }}" class="btn btn-sm btn-outline-ink"><i class="bi bi-plus-lg"></i> Registrar</a>
+        </div>
+        {% for record in group.records %}
+        <div class="record-row">
+          <div>
+            <div class="record-metric">{{ record.metric_label }}</div>
+            <div class="record-value">{{ record|display_value:user.profile.preferred_weight_unit }}</div>
+            <div class="record-footer">
+              {% if record.is_public %}
+              <span class="badge-prt badge-public"><i class="bi bi-globe2"></i> Público</span>
+              {% else %}
+              <span class="badge-prt badge-private"><i class="bi bi-lock"></i> Privado</span>
+              {% endif %}
+              <span class="small text-muted">Logrado el {{ record.achieved_at|date:"j M Y" }}</span>
+            </div>
+          </div>
+          <div class="d-flex flex-column align-items-end gap-2">
+            <a href="{% url 'stats' %}?movement={{ group.movement.id }}&metric={{ record.metric_key|urlencode }}" class="btn btn-sm btn-outline-ink" title="Ver evolución">
+              <i class="bi bi-graph-up-arrow me-1"></i> Evolución
+            </a>
+            <a href="{% url 'entry_edit' record.performance_entry_id %}" class="small text-muted">Editar resultado</a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel">
+    <div class="empty-state">
+      <div class="empty-icon"><i class="bi bi-trophy"></i></div>
+      <h3>{% if selected_category %}No hay PRs en esta categoría{% else %}Todavía no tienes PRs{% endif %}</h3>
+      <p>{% if selected_category %}Prueba con otra categoría o registra un resultado nuevo.{% else %}Registra tu primer resultado. En cuanto lo guardes, aparecerá aquí como tu PR vigente.{% endif %}</p>
+      <a href="{% url 'log_entry' %}" class="btn btn-lime"><i class="bi bi-plus-lg me-1"></i>Registrar progreso</a>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if record_groups %}
+  <div class="form-hint-box mt-4 mb-0">
+    <i class="bi bi-info-circle-fill me-1"></i>
+    ¿Por qué un movimiento aparece varias veces? Porque cada modalidad es una competencia distinta. Un Deadlift de 1RM no se compara con uno de 5RM, y unas Double Unders sin interrupción no se comparan con series con cortes.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

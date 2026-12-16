@@ -1,0 +1,29 @@
+# /etc/systemd/system/prtracker.service
+# Ajusta rutas, usuario y dominio antes de copiarlo.
+[Unit]
+Description=PR Tracker (Gunicorn)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=prtracker
+Group=prtracker
+WorkingDirectory=/srv/prtracker
+Environment=DJANGO_SETTINGS_MODULE=config.settings.prod
+EnvironmentFile=/srv/prtracker/.env
+ExecStart=/srv/prtracker/.venv/bin/gunicorn config.wsgi:application \
+    --name prtracker \
+    --workers 3 \
+    --bind 127.0.0.1:8001 \
+    --timeout 60 \
+    --access-logfile - \
+    --error-logfile -
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+RestartSec=3
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

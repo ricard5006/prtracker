@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% load socialaccount static %}
+
+{% block title %}Tus marcas, tu historia{% endblock %}
+{% block body_class %}landing-page{% endblock %}
+{% block main_class %}{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <div class="eyebrow"><span class="dot"></span> CrossFit · Fuerza · Halterofilia</div>
+        <h1 class="hero-title">Tus marcas.<br><span>Tu historia.</span></h1>
+        <p class="hero-lead">El registro que necesitas en el gym o en el box. Anota cada PR, cada serie y cada logro en segundos, aunque no sea tu mejor marca del día.</p>
+        <div class="hero-actions">
+          {% if GOOGLE_OAUTH_ENABLED %}
+          <a href="{% provider_login_url 'google' process='login' %}" class="btn btn-lg btn-google d-inline-flex align-items-center gap-2">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.2-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.6 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.2-.1-2.4-.4-3.5z"/></svg>
+            Empezar con Google
+          </a>
+          {% else %}
+          <a href="{% url 'account_login' %}" class="btn btn-lg btn-google d-inline-flex align-items-center gap-2">
+            <i class="bi bi-google"></i> Empezar con Google
+          </a>
+          {% endif %}
+          <a href="#como-funciona" class="btn btn-lg btn-ghost-light">Ver cómo funciona</a>
+        </div>
+        <div class="hero-proof">Gratis · Perfil privado por defecto · Sin gimnasio obligatorio</div>
+      </div>
+      <div class="col-lg-6">
+        <div class="hero-visual" aria-hidden="true">
+          <div class="mock-card card-back">
+            <div class="mock-label">Back Squat · 5RM</div>
+            <div class="mock-value">140 <span>kg</span></div>
+          </div>
+          <div class="mock-card card-main">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="mock-label">Deadlift · 1RM</div>
+                <div class="mock-value">225 <span>lb</span></div>
+              </div>
+              <span class="pill pill-lime"><i class="bi bi-trophy-fill"></i> PR</span>
+            </div>
+            <div class="mock-meta">
+              <span class="small text-muted fw-semibold">12 dic 2026</span>
+              <span class="small fw-bold">+25 lb vs. marzo</span>
+            </div>
+          </div>
+          <div class="mock-card card-small">
+            <div class="mock-label" style="color: rgba(255,255,255,.55)">Double Unders</div>
+            <div class="mock-value">100 <span style="color: rgba(255,255,255,.55)">reps</span></div>
+            <div class="mock-meta">
+              <span class="pill pill-dark">Unbroken</span>
+              <i class="bi bi-graph-up-arrow" style="color: var(--lime)"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="como-funciona">
+  <div class="container">
+    <div class="section-heading">
+      <div class="eyebrow"><span class="dot"></span> Simple por diseño</div>
+      <h2 class="mt-3">Hecho para registrar en el momento,<br>no para llenar planillas.</h2>
+      <p>Estás entre series, con el celular en una mano y magnesio en la otra. PR Tracker está pensado para que registres tu marca en menos de lo que tardas en cambiar un disco.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="feature-card">
+          <div class="feature-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+          <h4>Registra en segundos</h4>
+          <p>Elige el movimiento, escribe el resultado y guarda. Puedes añadir una sesión o notas después; el PR se calcula solo.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="feature-card">
+          <div class="feature-icon"><i class="bi bi-plus-square-dotted"></i></div>
+          <h4>Movimientos a tu medida</h4>
+          <p>Empieza con Deadlift y Back Squat. Agrega Power Snatch, Box Jumps, Double Unders o cualquier movimiento que quieras medir.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="feature-card">
+          <div class="feature-icon"><i class="bi bi-graph-up"></i></div>
+          <h4>Mira tu evolución</h4>
+          <p>Gráficas por movimiento y modalidad, historial completo y PRs separados por 1RM, 3RM, 5RM o series unbroken.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section pt-0">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-5">
+        <div class="eyebrow"><span class="dot"></span> No todo es un PR</div>
+        <h2 class="mt-3">Un resultado no tiene que ser un récord para importar.</h2>
+        <p class="text-muted">Quizás hoy tocaste 5 repeticiones al 80 %, o hiciste 40 saltos a la caja. Todo cuenta para ver tu progreso real. Cuando llegue un nuevo máximo, PR Tracker lo detecta y lo guarda automáticamente.</p>
+        <a href="#empezar" class="btn btn-ink mt-2">Quiero mi registro <i class="bi bi-arrow-right ms-1"></i></a>
+      </div>
+      <div class="col-lg-7">
+        <div class="steps">
+          <div class="step-item">
+            <h4>Elige el movimiento</h4>
+            <p>Deadlift, Back Squat o cualquiera de tus movimientos personalizados. Cada uno sabe si se mide en peso, repeticiones, tiempo, distancia, rondas o calorías.</p>
+          </div>
+          <div class="step-item">
+            <h4>Escribe tu resultado</h4>
+            <p>225 lb, 100 reps unbroken o 12 rondas. Si es peso, indicas si fue 1RM, 3RM o 5RM para comparar solo lo comparable.</p>
+          </div>
+          <div class="step-item">
+            <h4>El PR se calcula por ti</h4>
+            <p>Vemos todo tu historial, elegimos tu mejor marca vigente y actualizamos la gráfica. Si corriges o borras un resultado, el PR se recalcula.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div class="panel panel-pad">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-5">
+          <div class="eyebrow"><span class="dot"></span> Biblioteca inicial + tus movimientos</div>
+          <h3 class="mt-3 mb-2">Empieza con lo esencial.<br>Crece a tu ritmo.</h3>
+          <p class="text-muted mb-0">La biblioteca base trae Deadlift y Back Squat para que sepas por dónde empezar. Lo demás lo agregas tú: el catálogo no debe limitar tu entrenamiento.</p>
+        </div>
+        <div class="col-lg-7">
+          <div class="movement-cloud">
+            <span class="movement-chip"><i class="bi bi-check-circle-fill"></i> Deadlift</span>
+            <span class="movement-chip"><i class="bi bi-check-circle-fill"></i> Back Squat</span>
+            <span class="movement-chip custom"><i class="bi bi-plus-circle"></i> Power Snatch 185 lb</span>
+            <span class="movement-chip custom"><i class="bi bi-plus-circle"></i> Squat Snatch 215 lb</span>
+            <span class="movement-chip custom"><i class="bi bi-plus-circle"></i> Double Unders 100 unbroken</span>
+            <span class="movement-chip custom"><i class="bi bi-plus-circle"></i> Box Jumps 50 reps</span>
+            <span class="movement-chip custom"><i class="bi bi-plus-circle"></i> Tu próximo movimiento</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section dark-section">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-lg-5">
+        <div class="eyebrow"><span class="dot"></span> Privacidad bajo tu control</div>
+        <h2 class="mt-3">Tú decides qué se comparte.</h2>
+        <p>Tu perfil es privado por defecto y cada logro también. Si quieres presumir un PR, lo marcas como público y aparece en tu perfil compartible. Nada más.</p>
+      </div>
+      <div class="col-lg-7">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="privacy-panel">
+              <i class="bi bi-lock-fill"></i>
+              <h4 class="mt-3">Privado por defecto</h4>
+              <p class="mb-0">Tu perfil y tus resultados empiezan siendo solo tuyos. Nadie más puede verlos ni acceder a ellos.</p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="privacy-panel">
+              <i class="bi bi-globe2"></i>
+              <h4 class="mt-3">Comparte logros puntuales</h4>
+              <p class="mb-0">Marca un resultado como público y aparecerá en tu perfil cuando tú decidas abrirlo.</p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="privacy-panel">
+              <i class="bi bi-person-badge"></i>
+              <h4 class="mt-3">Sin enlaces forzados</h4>
+              <p class="mb-0">Tener un perfil público no vuelve públicos tus entrenamientos. Solo se muestran los PRs que compartiste.</p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="privacy-panel">
+              <i class="bi bi-google"></i>
+              <h4 class="mt-3">Acceso con Google</h4>
+              <p class="mb-0">Sin contraseñas nuevas que recordar. Tu correo nunca se muestra como identidad pública.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="empezar">
+  <div class="container">
+    <div class="cta-band">
+      <div class="row align-items-center g-4 position-relative" style="z-index: 1">
+        <div class="col-lg-8">
+          <div class="eyebrow mb-3"><span class="dot" style="background: var(--ink); box-shadow: none"></span> Tu próximo PR empieza hoy</div>
+          <h2 class="mb-3">¿Listo para saber<br>cuánto has avanzado?</h2>
+          <p class="mb-0" style="color: rgba(17,21,16,.72); max-width: 560px">Crea tu cuenta con Google, registra tu primer resultado y deja que el historial hable por ti.</p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+          {% if GOOGLE_OAUTH_ENABLED %}
+          <a href="{% provider_login_url 'google' process='login' %}" class="btn btn-lg btn-ink"><i class="bi bi-google me-2"></i>Crear mi cuenta</a>
+          {% else %}
+          <a href="{% url 'account_login' %}" class="btn btn-lg btn-ink">Iniciar sesión <i class="bi bi-arrow-right ms-1"></i></a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

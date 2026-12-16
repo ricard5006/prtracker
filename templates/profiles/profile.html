@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Mi perfil{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Identidad pública</div>
+      <h1>Mi perfil</h1>
+      <p>Tu nombre público y tu foto son independientes de tu correo de Google. El enlace de tu perfil solo muestra los logros que decidas compartir.</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'public_profile' profile.username %}" class="btn btn-outline-ink"><i class="bi bi-eye me-1"></i>Ver perfil público</a>
+      <a href="{% url 'settings' %}" class="btn btn-ink"><i class="bi bi-sliders me-1"></i>Configuración</a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="panel panel-pad">
+        <h2 class="panel-title mb-1">Datos del perfil</h2>
+        <p class="small text-muted mb-4">El nombre público forma parte de tu enlace: <code>/u/{{ profile.username }}/</code>. Debe ser único en PR Tracker.</p>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+          <div class="alert-prt alert-danger mb-3"><i class="bi bi-x-octagon-fill"></i><div>{% for error in form.non_field_errors %}{{ error }}<br>{% endfor %}</div></div>
+          {% endif %}
+          {% include "partials/field.html" with field=form.username %}
+          {% include "partials/field.html" with field=form.display_name %}
+          {% include "partials/field.html" with field=form.photo_url %}
+          {% include "partials/field.html" with field=form.bio %}
+          <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-lime"><i class="bi bi-check2 me-1"></i>Guardar perfil</button>
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-ink">Volver al dashboard</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="panel panel-pad mb-4">
+        <div class="d-flex flex-column align-items-center text-center">
+          <span class="avatar avatar-xl mb-3">
+            {% if profile.photo_url %}<img src="{{ profile.photo_url }}" alt="{{ profile.name }}">{% else %}{{ profile.initials }}{% endif %}
+          </span>
+          <h2 class="h4 mb-1">{{ profile.name }}</h2>
+          <div class="small text-muted">@{{ profile.username }}</div>
+          {% if profile.bio %}<p class="small text-muted mt-3 mb-0">{{ profile.bio|truncatechars:160 }}</p>{% else %}<p class="small text-muted mt-3 mb-0">Todavía no has escrito una biografía.</p>{% endif %}
+        </div>
+        <div class="ratio-strip mt-4">
+          <div><div class="num">{{ pr_count }}</div><div class="lbl">PRs</div></div>
+          <div><div class="num">{{ public_pr_count }}</div><div class="lbl">Públicos</div></div>
+          <div><div class="num">{{ entry_count }}</div><div class="lbl">Resultados</div></div>
+        </div>
+      </div>
+
+      <div class="panel panel-pad">
+        <h2 class="panel-title mb-2">Comparte tu perfil</h2>
+        <p class="small text-muted">Cualquiera con este enlace podrá ver tu perfil solo si lo has marcado como público y únicamente los PRs que hayas compartido.</p>
+        <div class="copy-link">
+          <input id="public-profile-url" class="form-control" type="text" value="{{ public_url }}" readonly aria-label="Enlace público del perfil">
+          <button class="btn btn-outline-ink" type="button" data-copy-target="#public-profile-url" title="Copiar enlace"><i class="bi bi-copy"></i></button>
+        </div>
+        <a href="{% url 'settings' %}" class="panel-link d-inline-block mt-3">Cambiar visibilidad <i class="bi bi-arrow-right"></i></a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

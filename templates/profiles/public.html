@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load prt_format %}
+
+{% block title %}{{ profile.name }} (@{{ profile.username }}){% endblock %}
+{% block meta_description %}Perfil público de {{ profile.name }} en PR Tracker: récords personales compartidos de CrossFit, fuerza y halterofilia.{% endblock %}
+{% block main_class %}app-main pt-0{% endblock %}
+
+{% block content %}
+<section class="public-hero">
+  <div class="container position-relative" style="z-index:2">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-8">
+        <div class="d-flex align-items-center gap-3 flex-wrap mb-3">
+          <span class="avatar avatar-xl">
+            {% if profile.photo_url %}<img src="{{ profile.photo_url }}" alt="{{ profile.name }}">{% else %}{{ profile.initials }}{% endif %}
+          </span>
+          <div>
+            <div class="eyebrow"><span class="dot"></span> Perfil público</div>
+            <div class="profile-handle mt-2">@{{ profile.username }}</div>
+          </div>
+        </div>
+        <h1 class="profile-name">{{ profile.name }}</h1>
+        {% if profile.bio %}
+        <p class="profile-bio mb-0">{{ profile.bio|linebreaksbr }}</p>
+        {% else %}
+        <p class="profile-bio mb-0">Este atleta todavía no ha escrito una biografía.</p>
+        {% endif %}
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          {% if is_owner_preview %}
+          <span class="pill pill-dark"><i class="bi bi-eye-slash"></i> Vista previa · perfil privado</span>
+          {% elif profile.is_public %}
+          <span class="pill pill-dark"><i class="bi bi-globe2"></i> Perfil público</span>
+          {% endif %}
+          {% if is_owner %}
+          <a href="{% url 'profile' %}" class="btn btn-sm btn-ghost-light"><i class="bi bi-pencil me-1"></i>Editar perfil</a>
+          <a href="{% url 'settings' %}" class="btn btn-sm btn-ghost-light"><i class="bi bi-sliders me-1"></i>Configuración</a>
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="ratio-strip">
+          <div>
+            <div class="num">{{ public_records|length }}</div>
+            <div class="lbl">PRs públicos</div>
+          </div>
+          <div>
+            <div class="num">{{ profile.user.date_joined|date:"Y" }}</div>
+            <div class="lbl">Desde</div>
+          </div>
+          <div>
+            <div class="num">{{ profile.preferred_weight_unit }}</div>
+            <div class="lbl">Unidad</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    {% if is_owner_preview %}
+    <div class="form-hint-box mb-4">
+      <i class="bi bi-eye-slash-fill me-1"></i>
+      Así se ve tu perfil para ti. Está marcado como <strong>privado</strong>, así que otras personas no pueden acceder a este enlace hasta que lo hagas público en Configuración. Solo se muestran los PRs que marcaste como públicos.
+    </div>
+    {% endif %}
+
+    <div class="section-label">
+      <h2>Récords personales compartidos</h2>
+      <span class="count">{{ public_records|length }}</span>
+    </div>
+
+    {% if record_groups %}
+    <div class="row g-4">
+      {% for group in record_groups %}
+      <div class="col-lg-6">
+        <div class="record-group">
+          <div class="record-group-head">
+            <div>
+              <div class="small-caps text-muted mb-1">{{ group.movement.category.name }} · {{ group.movement.measurement_label }}</div>
+              <h3>{{ group.movement.name }}</h3>
+            </div>
+            <span class="badge-prt badge-public"><i class="bi bi-globe2"></i> Compartido</span>
+          </div>
+          {% for record in group.records %}
+          <div class="record-row">
+            <div>
+              <div class="record-metric">{{ record.metric_label }}</div>
+              <div class="record-value">{{ record|display_value:preferred_unit }}</div>
+              <div class="record-footer">
+                <span class="small text-muted">Logrado el {{ record.achieved_at|date:"j M Y" }}</span>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="panel">
+      <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-trophy"></i></div>
+        <h3>Sin logros compartidos todavía</h3>
+        {% if is_owner %}
+        <p>Marca algún resultado como público y, si quieres, habilita tu perfil público en Configuración. Solo esos PRs aparecerán aquí.</p>
+        <a href="{% url 'history' %}" class="btn btn-lime">Ir a mi historial</a>
+        {% else %}
+        <p>{{ profile.name }} aún no ha compartido ningún récord personal. Vuelve más tarde.</p>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="form-hint-box mt-4 mb-0">
+      <i class="bi bi-shield-lock-fill me-1"></i>
+      En este perfil solo se muestran los PRs vigentes cuyo resultado fue marcado como público. El resto del historial, los entrenamientos y los resultados privados nunca se exponen aquí.
+    </div>
+  </div>
+</section>
+{% endblock %}

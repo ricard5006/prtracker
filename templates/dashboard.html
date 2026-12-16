@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% load prt_format %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> {% now "l, j \d\e F" %}</div>
+      <h1>Hola, {{ user.profile.name|truncatechars:24 }}.</h1>
+      <p>Este es el resumen de tus marcas. Lo que no se registra, se olvida.</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'log_entry' %}" class="btn btn-lime"><i class="bi bi-plus-lg me-1"></i>Registrar progreso</a>
+      <a href="{% url 'session_list' %}" class="btn btn-outline-ink"><i class="bi bi-calendar2-plus me-1"></i>Nuevo entrenamiento</a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="stat-tile">
+        <div class="stat-label">PRs vigentes</div>
+        <div class="stat-number">{{ pr_count }}</div>
+        <div class="small text-muted mt-1">{{ public_pr_count }} compartido{{ public_pr_count|pluralize:"s" }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-tile">
+        <div class="stat-label">Resultados</div>
+        <div class="stat-number">{{ entry_count }}</div>
+        <div class="small text-muted mt-1">en todo tu historial</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-tile">
+        <div class="stat-label">Movimientos activos</div>
+        <div class="stat-number">{{ movement_count }}</div>
+        <div class="small text-muted mt-1">biblioteca + personalizados</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-tile">
+        <div class="stat-label">Entrenamientos</div>
+        <div class="stat-number">{{ session_count }}</div>
+        <div class="small text-muted mt-1">sesiones registradas</div>
+      </div>
+    </div>
+  </div>
+
+  {% if has_entries %}
+  <div class="row g-4 mb-4">
+    <div class="col-lg-5">
+      <div class="pr-hero">
+        <div class="pr-meta">
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="pill pill-lime"><i class="bi bi-trophy-fill"></i> PR más reciente</span>
+          </div>
+          <div class="pr-movement">{{ latest_pr.movement.name }}</div>
+          <div class="pr-date">{{ latest_pr.metric_label }} · {{ latest_pr.achieved_at|date:"j M Y" }}</div>
+        </div>
+        <div class="pr-value">{{ latest_pr|display_value:user.profile.preferred_weight_unit }}</div>
+        <div class="pr-meta d-flex flex-wrap gap-2 align-items-center">
+          {% if latest_pr.is_public %}
+          <span class="pill pill-dark"><i class="bi bi-globe2"></i> Público</span>
+          {% else %}
+          <span class="pill pill-dark"><i class="bi bi-lock"></i> Privado</span>
+          {% endif %}
+          <a href="{% url 'stats' %}?movement={{ latest_pr.movement_id }}&metric={{ latest_pr.metric_key|urlencode }}" class="btn btn-sm btn-ghost-light">Ver evolución <i class="bi bi-arrow-up-right ms-1"></i></a>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="panel h-100">
+        <div class="panel-header">
+          <h2 class="panel-title">PRs recientes</h2>
+          <a href="{% url 'record_list' %}" class="panel-link">Ver todos <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <ul class="pr-list">
+          {% for pr in recent_records %}
+          <li>
+            <div class="d-flex align-items-center gap-3">
+              <div class="activity-icon"><i class="bi bi-trophy"></i></div>
+              <div>
+                <div class="pr-name">{{ pr.movement.name }}</div>
+                <div class="pr-sub">{{ pr.metric_label }} · {{ pr.achieved_at|date:"j M Y" }} {% if pr.is_public %}· <i class="bi bi-globe2"></i> Público{% endif %}</div>
+              </div>
+            </div>
+            <div class="pr-score">{{ pr|display_value:user.profile.preferred_weight_unit }}</div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Actividad reciente</h2>
+          <a href="{% url 'history' %}" class="panel-link">Historial <i class="bi bi-arrow-right"></i></a>
+        </div>
+        {% if recent_entries %}
+          {% for entry in recent_entries %}
+          <div class="activity-item">
+            <div class="activity-icon"><i class="bi bi-activity"></i></div>
+            <div class="flex-grow-1 min-w-0">
+              <div class="activity-title">{{ entry.movement.name }} {% if entry.personal_record %}<span class="badge-prt badge-pr ms-1">PR</span>{% endif %}</div>
+              <div class="activity-meta">{{ entry.metric_label }} · {{ entry.performed_at|date:"j M Y, H:i" }}{% if entry.session %} · {{ entry.session.display_title|truncatechars:28 }}{% endif %}</div>
+            </div>
+            <div class="text-end">
+              <div class="activity-value">{{ entry|display_value:user.profile.preferred_weight_unit }}</div>
+              <a href="{% url 'entry_edit' entry.pk %}" class="small text-muted">Editar</a>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state py-4">
+            <p class="mb-2">Aún no tienes resultados. Registra tu primera marca y empieza tu historial.</p>
+            <a href="{% url 'log_entry' %}" class="btn btn-lime btn-sm">Registrar mi primer resultado</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="panel panel-pad h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="panel-title">Registro rápido</h2>
+          <a href="{% url 'movement_list' %}" class="panel-link">Movimientos <i class="bi bi-arrow-right"></i></a>
+        </div>
+        {% for movement in available_movements %}
+        <a class="quick-movement" href="{% url 'log_entry' %}?movement={{ movement.id }}">
+          <div>
+            <div class="name">{{ movement.name }}</div>
+            <div class="type">{{ movement.category.name }} · {{ movement.measurement_label }}</div>
+          </div>
+          <span class="btn-icon"><i class="bi bi-plus-lg"></i></span>
+        </a>
+        {% empty %}
+        <p class="text-muted small">No tienes movimientos activos. Restaura o crea uno en la sección Movimientos.</p>
+        {% endfor %}
+        {% if movement_count > 6 %}
+        <div class="small text-muted mt-2">Y {{ movement_count|add:"-6" }} movimiento{{ movement_count|add:"-6"|pluralize:"s" }} más en tu catálogo.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="panel panel-pad mb-4">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-5">
+        <div class="eyebrow"><span class="dot"></span> Primeros pasos</div>
+        <h2 class="mt-3">Tu historial empieza con un solo resultado.</h2>
+        <p class="text-muted">No necesitas un récord para empezar. Registra el peso que levantaste hoy y PR Tracker se encarga del resto: normaliza unidades, calcula tu PR y dibuja tu progreso.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'log_entry' %}" class="btn btn-lime"><i class="bi bi-plus-lg me-1"></i>Registrar mi primer resultado</a>
+          <a href="{% url 'movement_list' %}?new=1" class="btn btn-outline-ink">Agregar un movimiento</a>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="movement-card">
+              <div class="movement-card-top">
+                <div class="movement-icon"><i class="bi bi-bar-chart-line"></i></div>
+                <span class="pill pill-lime">Biblioteca base</span>
+              </div>
+              <h3>Deadlift</h3>
+              <div class="category">Fuerza · Peso (kg/lb)</div>
+              <p class="description">Registra 1RM, 3RM o 5RM. Cada modalidad tiene su propio PR.</p>
+              <div class="movement-actions">
+                <a href="{% url 'log_entry' %}?movement={% for m in available_movements %}{% if m.name == 'Deadlift' %}{{ m.id }}{% endif %}{% endfor %}" class="btn btn-lime">Registrar Deadlift</a>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="movement-card">
+              <div class="movement-card-top">
+                <div class="movement-icon"><i class="bi bi-bar-chart-steps"></i></div>
+                <span class="pill pill-lime">Biblioteca base</span>
+              </div>
+              <h3>Back Squat</h3>
+              <div class="category">Fuerza · Peso (kg/lb)</div>
+              <p class="description">Sentadilla trasera. Anota tu mejor serie y observa cómo sube.</p>
+              <div class="movement-actions">
+                <a href="{% url 'log_entry' %}?movement={% for m in available_movements %}{% if m.name == 'Back Squat' %}{{ m.id }}{% endif %}{% endfor %}" class="btn btn-lime">Registrar Back Squat</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="form-hint-box mt-3 mb-0"><i class="bi bi-lightbulb-fill me-1"></i> ¿Hiciste Box Jumps o Double Unders? Créalos como movimientos personalizados y registra sus resultados con repeticiones, tiempo o rondas.</div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

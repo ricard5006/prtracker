@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load prt_format %}
+
+{% block title %}Estadísticas{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Evolución</div>
+      <h1>Estadísticas</h1>
+      <p>Una línea por modalidad. No mezclamos 1RM con 5RM ni series unbroken con series con cortes.</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'record_list' %}" class="btn btn-outline-ink"><i class="bi bi-trophy me-1"></i>Mis PRs</a>
+      <a href="{% url 'log_entry' %}" class="btn btn-lime"><i class="bi bi-plus-lg me-1"></i>Registrar</a>
+    </div>
+  </div>
+
+  {% if movements %}
+  <div class="panel panel-pad mb-4">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label" for="stats-movement">Movimiento</label>
+        <select name="movement" id="stats-movement" class="form-select" data-auto-submit>
+          {% for movement in movements %}
+          <option value="{{ movement.id }}" {% if selected_movement.id == movement.id %}selected{% endif %}>{{ movement.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label" for="stats-metric">Modalidad</label>
+        <select name="metric" id="stats-metric" class="form-select" data-auto-submit>
+          {% for metric in metric_keys %}
+          <option value="{{ metric.key }}" {% if selected_metric == metric.key %}selected{% endif %}>{{ metric.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-outline-ink">Actualizar</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="stat-highlight">
+        <div class="stat-label">PR actual</div>
+        {% if best_pr %}
+        <div class="stat-number">{{ best_pr|display_value:preferred_unit }}</div>
+        <div class="small mt-1" style="color:rgba(255,255,255,.5)">{{ best_pr.achieved_at|date:"j M Y" }}</div>
+        {% else %}
+        <div class="stat-number">—</div>
+        <div class="small mt-1" style="color:rgba(255,255,255,.5)">Sin PR todavía</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-tile">
+        <div class="stat-label">Primera marca</div>
+        <div class="stat-number" style="font-size:1.9rem">{% if first_entry %}{{ first_entry|display_value:preferred_unit }}{% else %}—{% endif %}</div>
+        <div class="small text-muted mt-1">{{ first_entry.performed_at|date:"j M Y"|default:"—" }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-tile">
+        <div class="stat-label">Última marca</div>
+        <div class="stat-number" style="font-size:1.9rem">{% if last_entry %}{{ last_entry|display_value:preferred_unit }}{% else %}—{% endif %}</div>
+        <div class="small text-muted mt-1">{{ last_entry.performed_at|date:"j M Y"|default:"—" }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-tile">
+        <div class="stat-label">Mejora</div>
+        <div class="stat-number" style="font-size:1.9rem">
+          {% if improvement is not None %}
+          <span class="improvement {% if improvement < 0 %}negative{% endif %}">{{ improvement|signed_percent }}</span>
+          {% else %}—{% endif %}
+        </div>
+        <div class="small text-muted mt-1">{{ series_count }} registro{{ series_count|pluralize:"s" }} en esta modalidad</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel mb-4">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">{{ selected_movement.name }} · {{ selected_metric_label }}</h2>
+        <div class="small text-muted">Progreso cronológico</div>
+      </div>
+      <span class="badge-prt badge-private">{{ selected_movement.measurement_label }}</span>
+    </div>
+    <div class="panel-pad">
+      {% if has_data %}
+      <div class="chart-wrap">
+        <canvas id="progressChart" aria-label="Gráfica de evolución" role="img"></canvas>
+      </div>
+      {% else %}
+      <div class="empty-state py-3">
+        <p class="mb-0">No hay datos en esta modalidad.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Registros de {{ selected_movement.name }}</h2>
+      <a href="{% url 'history' %}?movement={{ selected_movement.id }}" class="panel-link">Historial completo <i class="bi bi-arrow-right"></i></a>
+    </div>
+    {% include "partials/entries_table.html" with entries=entries show_session=True show_actions=True %}
+  </div>
+  {% else %}
+  <div class="panel">
+    <div class="empty-state">
+      <div class="empty-icon"><i class="bi bi-graph-up"></i></div>
+      <h3>Aún no hay nada que graficar</h3>
+      <p>Registra al menos un resultado para ver tu evolución. En cuanto tengas dos, también calcularemos tu mejora porcentual.</p>
+      <a href="{% url 'log_entry' %}" class="btn btn-lime"><i class="bi bi-plus-lg me-1"></i>Registrar progreso</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{{ chart_data|json_script:"chart-data" }}
+{% endblock %}

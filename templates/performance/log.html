@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load prt_format %}
+
+{% block title %}Registrar progreso{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Registro rápido</div>
+      <h1>Registrar progreso</h1>
+      <p>Anota lo que acabas de hacer. No tiene que ser un PR: todo resultado cuenta para tu historial.</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'history' %}" class="btn btn-outline-ink"><i class="bi bi-clock-history me-1"></i>Historial completo</a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="panel panel-pad">
+        {% if no_movements %}
+        <div class="empty-state py-4">
+          <div class="empty-icon"><i class="bi bi-collection"></i></div>
+          <h3>No tienes movimientos activos</h3>
+          <p>Archivaste todos tus movimientos. Restaura uno o crea uno nuevo para poder registrar resultados.</p>
+          <a href="{% url 'movement_list' %}" class="btn btn-lime">Ir a Movimientos</a>
+        </div>
+        {% else %}
+        {% include "performance/_entry_form.html" %}
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="panel panel-pad mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="panel-title">Tus últimos registros</h2>
+          <a href="{% url 'history' %}" class="panel-link">Ver todos</a>
+        </div>
+        {% if recent_entries %}
+        <div class="list-clean">
+          {% for entry in recent_entries %}
+          <div class="py-2 border-bottom">
+            <div class="d-flex justify-content-between gap-2">
+              <div>
+                <div class="fw-bold small">{{ entry.movement.name }} {% if entry.personal_record %}<span class="badge-prt badge-pr">PR</span>{% endif %}</div>
+                <div class="text-muted" style="font-size:.7rem">{{ entry.metric_label }} · {{ entry.performed_at|date:"j M, H:i" }}</div>
+              </div>
+              <div class="text-end">
+                <div class="display-font" style="font-size:1.15rem">{{ entry|display_value:preferred_unit }}</div>
+                <a href="{% url 'entry_edit' entry.pk %}" class="text-muted" style="font-size:.68rem">Editar</a>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="small text-muted mb-0">Todavía no hay registros. Guarda el primero y aparecerá aquí.</p>
+        {% endif %}
+      </div>
+
+      <div class="panel panel-pad">
+        <h2 class="panel-title mb-3">Cómo funciona</h2>
+        <div class="d-flex gap-3 mb-3">
+          <div class="activity-icon"><i class="bi bi-1-circle"></i></div>
+          <div>
+            <div class="fw-bold small">Registra cualquier resultado</div>
+            <div class="small text-muted">Aunque no sea tu mejor marca. Sirve para ver tendencia y volumen.</div>
+          </div>
+        </div>
+        <div class="d-flex gap-3 mb-3">
+          <div class="activity-icon"><i class="bi bi-2-circle"></i></div>
+          <div>
+            <div class="fw-bold small">Cada modalidad compite aparte</div>
+            <div class="small text-muted">1RM, 3RM, 5RM, unbroken o total con cortes. No mezclamos peras con manzanas.</div>
+          </div>
+        </div>
+        <div class="d-flex gap-3">
+          <div class="activity-icon"><i class="bi bi-3-circle"></i></div>
+          <div>
+            <div class="fw-bold small">El PR se calcula solo</div>
+            <div class="small text-muted">Si un resultado se edita o elimina, el PR se recalcula desde el historial.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ movement_config|json_script:"movement-config" }}
+{{ preferred_unit|json_script:"preferred-unit-data" }}
+{% endblock %}

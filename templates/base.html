@@ -1,0 +1,131 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111510">
+  <title>{% block title %}PR Tracker{% endblock %} · PR Tracker</title>
+  <meta name="description" content="{% block meta_description %}Registra, consulta y comparte tus récords personales y progresos de CrossFit y gimnasio.{% endblock %}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23111510'/><text x='50' y='68' font-size='52' font-family='Arial Black, sans-serif' font-weight='900' text-anchor='middle' fill='%23d8ff46'>PR</text></svg>">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% if user.is_authenticated %}
+  <nav class="navbar navbar-expand-xl app-navbar sticky-top">
+    <div class="container">
+      <a class="brand" href="{% url 'dashboard' %}">
+        <span class="brand-mark">PR</span> PR <span>TRACKER</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Abrir menú">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav mx-auto align-items-xl-center gap-xl-1">
+          <li class="nav-item"><a class="nav-link {% if active_nav == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link {% if active_nav == 'records' %}active{% endif %}" href="{% url 'record_list' %}">Mis PRs</a></li>
+          <li class="nav-item"><a class="nav-link {% if active_nav == 'sessions' %}active{% endif %}" href="{% url 'session_list' %}">Entrenamientos</a></li>
+          <li class="nav-item"><a class="nav-link {% if active_nav == 'movements' %}active{% endif %}" href="{% url 'movement_list' %}">Movimientos</a></li>
+          <li class="nav-item"><a class="nav-link {% if active_nav == 'stats' %}active{% endif %}" href="{% url 'stats' %}">Estadísticas</a></li>
+          <li class="nav-item"><a class="nav-link nav-cta {% if active_nav == 'log' %}active{% endif %}" href="{% url 'log_entry' %}"><i class="bi bi-plus-lg me-1"></i>Registrar</a></li>
+        </ul>
+        <div class="dropdown mt-2 mt-xl-0">
+          <button class="user-toggle dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="avatar">{% if user.profile.photo_url %}<img src="{{ user.profile.photo_url }}" alt="">{% else %}{{ user.profile.initials }}{% endif %}</span>
+            <span class="d-none d-sm-inline small fw-bold">{{ user.profile.name|truncatechars:18 }}</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li class="px-3 py-2">
+              <div class="fw-bold">{{ user.profile.name }}</div>
+              <div class="small text-muted">@{{ user.profile.username }}</div>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person me-2"></i>Mi perfil</a></li>
+            <li><a class="dropdown-item" href="{% url 'history' %}"><i class="bi bi-clock-history me-2"></i>Historial</a></li>
+            <li><a class="dropdown-item" href="{% url 'settings' %}"><i class="bi bi-sliders me-2"></i>Configuración</a></li>
+            <li><a class="dropdown-item" href="{% url 'public_profile' user.profile.username %}"><i class="bi bi-eye me-2"></i>Ver perfil público</a></li>
+            {% if user.is_staff %}
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{% url 'admin:index' %}"><i class="bi bi-shield-lock me-2"></i>Panel de administración</a></li>
+            {% endif %}
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="{% url 'account_logout' %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+  {% else %}
+  <nav class="navbar navbar-expand public-navbar sticky-top">
+    <div class="container">
+      <a class="brand" href="{% url 'landing' %}">
+        <span class="brand-mark">PR</span> PR <span>TRACKER</span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        {% block public_nav_actions %}
+        <a href="{% url 'account_login' %}" class="btn btn-sm btn-ghost-light">Iniciar sesión</a>
+        {% endblock %}
+      </div>
+    </div>
+  </nav>
+  {% endif %}
+
+  <main class="{% block main_class %}app-main{% endblock %}">
+    {% if messages %}
+    <div class="{% block messages_container %}container app-messages{% endblock %} mb-3">
+      {% for message in messages %}
+      <div class="alert-prt alert-{% if 'error' in message.tags %}danger{% else %}{{ message.tags }}{% endif %} mb-2" role="alert">
+        {% if 'success' in message.tags %}<i class="bi bi-check-circle-fill"></i>
+        {% elif 'warning' in message.tags %}<i class="bi bi-exclamation-triangle-fill"></i>
+        {% elif 'error' in message.tags %}<i class="bi bi-x-octagon-fill"></i>
+        {% else %}<i class="bi bi-info-circle-fill"></i>{% endif %}
+        <div>{{ message }}</div>
+        <button type="button" class="message-close" data-dismiss-message aria-label="Cerrar mensaje"><i class="bi bi-x-lg"></i></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {% if user.is_authenticated %}
+  <a href="{% url 'log_entry' %}" class="fab-log" aria-label="Registrar progreso">
+    <i class="bi bi-plus-lg"></i> Registrar
+  </a>
+  {% endif %}
+
+  {% block footer %}
+  <footer class="site-footer">
+    <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <a class="brand" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'landing' %}{% endif %}"><span class="brand-mark">PR</span> PR <span>TRACKER</span></a>
+        <span class="d-none d-md-inline">Tus marcas. Tu historia.</span>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        {% if user.is_authenticated %}
+        <a href="{% url 'record_list' %}">Mis PRs</a>
+        <span class="footer-sep"></span>
+        <a href="{% url 'movement_list' %}">Movimientos</a>
+        <span class="footer-sep"></span>
+        <a href="{% url 'settings' %}">Configuración</a>
+        {% else %}
+        <span>CrossFit · Fuerza · Halterofilia</span>
+        {% endif %}
+      </div>
+    </div>
+  </footer>
+  {% endblock %}
+
+  <script src="{% static 'vendor/bootstrap.bundle.min.js' %}" defer></script>
+  <script src="{% static 'vendor/chart.umd.min.js' %}" defer></script>
+  <script src="{% static 'js/app.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Movimientos{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Tu catálogo de movimientos</div>
+      <h1>Movimientos</h1>
+      <p>Empieza con Deadlift y Back Squat. Agrega los movimientos que sí quieres medir y archiva los que no: el historial nunca se borra.</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-lime" type="button" data-bs-toggle="collapse" data-bs-target="#newMovementCollapse" aria-expanded="{% if open_form %}true{% else %}false{% endif %}" aria-controls="newMovementCollapse">
+        <i class="bi bi-plus-lg me-1"></i>Nuevo movimiento
+      </button>
+    </div>
+  </div>
+
+  <div class="collapse {% if open_form %}show{% endif %} mb-4" id="newMovementCollapse">
+    <div class="panel panel-pad">
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <div class="eyebrow"><span class="dot"></span> Crear movimiento</div>
+          <h2 class="mt-2">¿Qué quieres empezar a medir?</h2>
+          <p class="text-muted small mb-3">Puede ser un movimiento de halterofilia, gimnasia, saltos, cardio o cualquier cosa que se te ocurra. Tú decides cómo se mide.</p>
+          <div class="form-hint-box mb-0">
+            <i class="bi bi-lightbulb-fill me-1"></i>
+            Ejemplos: <strong>Power Snatch</strong> (peso), <strong>Double Unders</strong> (repeticiones), <strong>Box Jumps</strong> (repeticiones), <strong>1 km Row</strong> (tiempo).
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <form method="post" action="{% url 'movement_list' %}" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+            <div class="alert-prt alert-danger mb-3"><i class="bi bi-x-octagon-fill"></i><div>{% for error in form.non_field_errors %}{{ error }}<br>{% endfor %}</div></div>
+            {% endif %}
+            <div class="row g-3">
+              <div class="col-md-7">{% include "partials/field.html" with field=form.name %}</div>
+              <div class="col-md-5">{% include "partials/field.html" with field=form.category %}</div>
+              <div class="col-md-7">{% include "partials/field.html" with field=form.measurement_type %}</div>
+              <div class="col-md-5 d-flex align-items-center">
+                <div class="form-check mt-md-3">
+                  {{ form.is_shared }}
+                  <label class="form-check-label" for="{{ form.is_shared.id_for_label }}">Compartir con otros</label>
+                </div>
+              </div>
+              <div class="col-12">{% include "partials/field.html" with field=form.description %}</div>
+              {% if form.is_shared.errors %}<div class="col-12"><div class="field-error">{{ form.is_shared.errors.0 }}</div></div>{% endif %}
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+              <button type="submit" class="btn btn-ink"><i class="bi bi-check2 me-1"></i>Crear movimiento</button>
+              <button type="button" class="btn btn-outline-ink" data-bs-toggle="collapse" data-bs-target="#newMovementCollapse">Cancelar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">
+    <h2>Biblioteca base</h2>
+    <span class="count">{{ system_movements|length }}</span>
+    <span class="small text-muted ms-2">Disponibles para todos</span>
+  </div>
+  {% if system_movements %}
+  <div class="row g-3">
+    {% for movement in system_movements %}
+    <div class="col-md-6 col-xl-4">{% include "movements/_card.html" %}</div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="form-hint-box">No tienes movimientos base activos. Puedes restaurarlos desde la sección de archivados.</div>
+  {% endif %}
+
+  <div class="section-label">
+    <h2>Mis movimientos</h2>
+    <span class="count">{{ my_movements|length }}</span>
+    <span class="small text-muted ms-2">Creados por ti</span>
+  </div>
+  {% if my_movements %}
+  <div class="row g-3">
+    {% for movement in my_movements %}
+    <div class="col-md-6 col-xl-4">{% include "movements/_card.html" %}</div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="create-movement-box text-center py-4">
+    <div class="empty-icon mx-auto"><i class="bi bi-plus-square-dotted"></i></div>
+    <h3>Todavía no has creado movimientos</h3>
+    <p class="text-muted small mb-3">¿Haces Power Snatch, Box Jumps o Double Unders? Créalos y empieza a registrar sus marcas.</p>
+    <button class="btn btn-lime" type="button" data-bs-toggle="collapse" data-bs-target="#newMovementCollapse"><i class="bi bi-plus-lg me-1"></i>Crear mi primer movimiento</button>
+  </div>
+  {% endif %}
+
+  {% if community_movements %}
+  <div class="section-label">
+    <h2>Compartidos por la comunidad</h2>
+    <span class="count">{{ community_movements|length }}</span>
+    <span class="small text-muted ms-2">Creados por otros atletas</span>
+  </div>
+  <div class="row g-3">
+    {% for movement in community_movements %}
+    <div class="col-md-6 col-xl-4">{% include "movements/_card.html" %}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if archived_movements %}
+  <div class="section-label">
+    <h2>Archivados</h2>
+    <span class="count">{{ archived_movements|length }}</span>
+    <span class="small text-muted ms-2">Ocultos para ti, con su historial intacto</span>
+  </div>
+  <div class="row g-3">
+    {% for movement in archived_movements %}
+    <div class="col-md-6 col-xl-4">{% include "movements/_card.html" %}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
