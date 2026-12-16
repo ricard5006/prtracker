@@ -63,13 +63,17 @@ PRT/
 ├── static/
 ├── scripts/
 │   ├── container-entrypoint.sh # espera PostgreSQL, migra, collectstatic y arranca Gunicorn
-│   ├── podman-up.ps1          # arranque local en Windows con Podman
-│   └── podman-down.ps1        # detención local en Windows con Podman
-├── Containerfile              # imagen de la app (Python 3.12 + Gunicorn)
-├── compose.yaml               # servicios db (PostgreSQL 16) + web
-├── .containerignore           # excluye secretos y datos locales del contexto de build
-├── .env.container.example     # variables del entorno local con contenedores
-├── deploy/                    # ejemplos de Gunicorn, Nginx y entorno de producción
+│   ├── container-healthcheck.py # healthcheck HTTP compatible con HTTPS de producción
+│   ├── podman-up.ps1           # arranque local en Windows con Podman
+│   └── podman-down.ps1         # detención local en Windows con Podman
+├── Containerfile               # imagen de la app (Python 3.12 + Gunicorn)
+├── compose.yaml                # desarrollo local: PostgreSQL 16 + web (settings.dev)
+├── compose.prod.yaml           # producción: PostgreSQL 16 + web (settings.prod)
+├── .containerignore            # excluye secretos y datos locales del contexto de build
+├── .env.container.example      # variables del entorno local con contenedores
+├── deploy/
+│   ├── .env.production.example # variables de producción para Podman
+│   └── nginx.conf.example      # ejemplo de proxy inverso con TLS
 ├── manage.py
 ├── requirements.txt
 └── .env.example
@@ -398,125 +402,195 @@ La suite actual contiene **89 pruebas** que cubren:
 
 ---
 
-## Producción
+## Producción en AlmaLinux con Podman
 
-La configuración de producción exige PostgreSQL, HTTPS y credenciales de Google; si falta algo, Django no arranca. Los ejemplos de `deploy/` son una base para Ubuntu/Debian.
+La configuración de producción (`config/settings/prod.py`) exige PostgreSQL, HTTPS y credenciales de Google; si falta alguno de esos valores, Django no arranca. El despliegue recomendado en AlmaLinux usa `compose.prod.yaml`: PostgreSQL 16 y Gunicorn en contenedores Podman, con un proxy inverso en el host que termina TLS.
 
-### 1. Preparar el servidor
+### Arquitectura
+
+- `db`: PostgreSQL 16 en un contenedor, sin puertos publicados; datos en el volumen `prt_prod_pgdata`.
+- `web`: imagen construida desde `Containerfile`, Gunicorn con `config.settings.prod`, publicada solo en `127.0.0.1:${PRT_BIND_PORT:-8001}`.
+- Proxy inverso del host (Nginx, Caddy o Traefik, preferiblemente el que ya usas para otros proyectos): recibe HTTPS en 80/443 y pasa `Host` y `X-Forwarded-Proto: https` a `127.0.0.1:8001`.
+- Estáticos: WhiteNoise dentro del contenedor (`collectstatic` se ejecuta al arrancar). No hace falta montar `staticfiles` en el host.
+- SELinux: al usar volúmenes gestionados por Podman y no bind mounts, no es necesario desactivar SELinux.
+
+### 1. Requisitos en el servidor
+
+- AlmaLinux con Podman (y `podman-compose` para `podman compose`; si no lo tienes: `python3 -m pip install --user podman-compose` o el paquete de tu distribución).
+- Git.
+- Proxy inverso con TLS para el dominio elegido.
+- DNS del dominio/subdominio apuntando al servidor.
+
+> Usa el mismo modo de Podman (rootless o rootful) y el mismo usuario/servicio que ya empleas para tus otros proyectos. Con Podman rootless, el usuario que ejecuta los contenedores debe tener `loginctl enable-linger` si quieres que arranquen sin sesión abierta.
+
+### 2. Clonar el repositorio
 
 ```bash
-sudo apt update
-sudo apt install python3 python3-venv python3-pip postgresql nginx certbot python3-certbot-nginx
-sudo useradd --system --create-home --home-dir /srv/prtracker --shell /bin/bash prtracker
 sudo mkdir -p /srv/prtracker
-sudo chown -R prtracker:prtracker /srv/prtracker
+sudo chown "$USER":"$USER" /srv/prtracker
+git clone https://github.com/ricard5006/prtracker.git /srv/prtracker
+cd /srv/prtracker
 ```
 
-Copia el proyecto a `/srv/prtracker` y crea el entorno virtual:
+Ajusta propietario y ruta según tu convención (por ejemplo `/opt/prtracker` o tu usuario de despliegue).
+
+### 3. Configurar `.env.production`
 
 ```bash
-sudo -u prtracker python3 -m venv /srv/prtracker/.venv
-sudo -u prtracker /srv/prtracker/.venv/bin/pip install --upgrade pip
-sudo -u prtracker /srv/prtracker/.venv/bin/pip install -r /srv/prtracker/requirements.txt
+cp deploy/.env.production.example .env.production
+chmod 600 .env.production
 ```
 
-### 2. Crear PostgreSQL
+Genera secretos:
 
 ```bash
-sudo -u postgres psql
+python3 -c "import secrets; print(secrets.token_hex(24))"  # POSTGRES_PASSWORD
+python3 -c "import secrets; print(secrets.token_hex(32))"  # DJANGO_SECRET_KEY
 ```
 
-```sql
-CREATE DATABASE prtracker;
-CREATE USER prtracker WITH ENCRYPTED PASSWORD 'una-clave-larga';
-ALTER ROLE prtracker SET client_encoding TO 'utf8';
-ALTER ROLE prtracker SET default_transaction_isolation TO 'read committed';
-ALTER ROLE prtracker SET timezone TO 'UTC';
-GRANT ALL PRIVILEGES ON DATABASE prtracker TO prtracker;
-\q
+Edita `.env.production` y completa:
+
+- `POSTGRES_PASSWORD` y `DJANGO_SECRET_KEY` con los valores generados.
+- `DJANGO_ALLOWED_HOSTS=prtracker.tudominio.com` (solo el dominio, sin `https://`).
+- `CSRF_TRUSTED_ORIGINS=https://prtracker.tudominio.com`.
+- `DEFAULT_FROM_EMAIL`.
+- `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`.
+- `PRT_BIND_PORT=8001` salvo que ese puerto esté ocupado en el host; en ese caso usa otro y ajusta el proxy.
+
+En Google Cloud Console, en el cliente OAuth de tipo *Aplicación web*, añade la URI de redirección autorizada:
+
+```
+https://prtracker.tudominio.com/accounts/google/login/callback/
 ```
 
-En PostgreSQL 15+ concede también permisos sobre el esquema público:
+Si la pantalla de consentimiento sigue en modo *Testing*, añade como usuarios de prueba las cuentas de Google que vayan a entrar (o publica la app cuando esté lista).
 
-```sql
-\c prtracker
-GRANT ALL ON SCHEMA public TO prtracker;
-```
+> `.env.production` está en `.gitignore`. Nunca lo subas al repositorio. El repositorio de GitHub es público.
 
-### 3. Configurar variables de producción
-
-Copia `deploy/.env.production.example` a `/srv/prtracker/.env`, ajusta dominio, clave, base de datos y credenciales de Google, y protégelo:
-
-```bash
-sudo chown prtracker:prtracker /srv/prtracker/.env
-sudo chmod 600 /srv/prtracker/.env
-```
-
-Genera una clave segura:
-
-```bash
-python3 -c "import secrets; print(secrets.token_urlsafe(64))"
-```
-
-### 4. Migrar, recolectar estáticos y crear administrador
+### 4. Construir y levantar los contenedores
 
 ```bash
 cd /srv/prtracker
-sudo -u prtracker env DJANGO_SETTINGS_MODULE=config.settings.prod .venv/bin/python manage.py migrate
-sudo -u prtracker env DJANGO_SETTINGS_MODULE=config.settings.prod .venv/bin/python manage.py collectstatic --noinput
-sudo -u prtracker env DJANGO_SETTINGS_MODULE=config.settings.prod .venv/bin/python manage.py createsuperuser
+podman compose -f compose.prod.yaml --env-file .env.production up -d --build
 ```
 
-La migración `movements.0002_seed_catalog` crea *Deadlift* y *Back Squat*.
+Al arrancar, el contenedor `web` espera a PostgreSQL, ejecuta `migrate` y `collectstatic`, y levanta Gunicorn. No se cargan los datos demo ni el login de desarrollo.
 
-### 5. Gunicorn con systemd
+Comprobar estado y salud:
 
 ```bash
-sudo cp deploy/prtracker.service.example /etc/systemd/system/prtracker.service
+podman compose -f compose.prod.yaml --env-file .env.production ps
+podman compose -f compose.prod.yaml --env-file .env.production logs --tail 50 web
+curl -fsS -H "Host: prtracker.tudominio.com" -H "X-Forwarded-Proto: https" http://127.0.0.1:8001/health
+# {"status": "ok", "database": "ok"}
+```
+
+### 5. Publicar con HTTPS en el proxy inverso
+
+Configura tu proxy para enviar el dominio al puerto local del contenedor. En `deploy/nginx.conf.example` tienes un ejemplo de bloque Nginx con:
+
+- `server_name prtracker.tudominio.com;`
+- `proxy_pass http://127.0.0.1:8001;`
+- cabeceras `Host`, `X-Real-IP`, `X-Forwarded-For` y `X-Forwarded-Proto`.
+- TLS con tu esquema habitual (Certbot, certificados gestionados por el proxy, etc.).
+
+Después recarga el proxy (`sudo nginx -t && sudo systemctl reload nginx` o el comando equivalente). Comprueba:
+
+```bash
+curl -I http://prtracker.tudominio.com        # 301 hacia https://
+curl -fsS https://prtracker.tudominio.com/health
+```
+
+No publiques el puerto 8000 del contenedor ni el 5432 de PostgreSQL. La única entrada debe ser el proxy con HTTPS.
+
+### 6. Primer acceso y administrador
+
+1. Entra en `https://prtracker.tudominio.com/accounts/login/` y pulsa **Continuar con Google** con tu cuenta real.
+2. Para dar acceso al panel `/admin/` a esa cuenta:
+
+```bash
+cd /srv/prtracker
+podman compose -f compose.prod.yaml --env-file .env.production exec web \
+  python manage.py shell -c "from django.contrib.auth import get_user_model; u=get_user_model().objects.get(email='tu-correo@gmail.com'); u.is_staff=True; u.is_superuser=True; u.save(update_fields=['is_staff','is_superuser']); print('superusuario listo:', u.email)"
+```
+
+Si prefieres un superusuario con contraseña solo para `/admin/`: `... exec web python manage.py createsuperuser`.
+
+### 7. Autoarranque tras reinicio
+
+`compose.prod.yaml` usa `restart: unless-stopped`, pero si reinicias la máquina debes asegurarte de que Podman arranque la pila. Integra el compose en tu esquema de systemd/Quadlet habitual. Opción con systemd para una unidad de sistema rootful:
+
+```ini
+# /etc/systemd/system/prtracker.service
+[Unit]
+Description=PR Tracker (Podman Compose)
+Requires=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/srv/prtracker
+ExecStart=/usr/bin/podman compose -f compose.prod.yaml --env-file .env.production up -d
+ExecStop=/usr/bin/podman compose -f compose.prod.yaml --env-file .env.production down
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now prtracker
-sudo systemctl status prtracker
 ```
 
-El servicio escucha en `127.0.0.1:8001` y carga `/srv/prtracker/.env`.
+Si usas Podman rootless o Quadlet, adapta el ejemplo a tu configuración (unidad de usuario, `podman-compose` en el `PATH`, etc.). Verifica el autoarranque con un reinicio o `systemctl status prtracker`.
 
-### 6. Nginx y HTTPS
+### 8. Actualizaciones
 
 ```bash
-sudo cp deploy/nginx.conf.example /etc/nginx/sites-available/prtracker
-sudo ln -s /etc/nginx/sites-available/prtracker /etc/nginx/sites-enabled/prtracker
-sudo nginx -t
-sudo systemctl reload nginx
-sudo certbot --nginx -d prtracker.example.com
+cd /srv/prtracker
+git pull --ff-only
+podman compose -f compose.prod.yaml --env-file .env.production up -d --build
+podman compose -f compose.prod.yaml --env-file .env.production ps
 ```
 
-Sustituye `prtracker.example.com` por tu dominio y revisa las rutas de certificados del ejemplo. Añade la URI de producción en Google Cloud:
+El entrypoint aplica migraciones y recollecta estáticos en cada arranque del contenedor `web`. Si una actualización trae migraciones incompatibles, haz copia de seguridad antes y prueba el despliegue en local.
 
-```
-https://prtracker.example.com/accounts/google/login/callback/
+### 9. Copias de seguridad de PostgreSQL
+
+```bash
+cd /srv/prtracker
+mkdir -p backups
+podman compose -f compose.prod.yaml --env-file .env.production exec -T db \
+  sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' \
+  > "backups/prtracker-$(date +%F-%H%M).dump"
 ```
 
-### 7. Checklist de producción
+Restauración (detén antes el contenedor `web` o programa una ventana de mantenimiento):
+
+```bash
+podman compose -f compose.prod.yaml --env-file .env.production exec -T db \
+  sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' \
+  < backups/prtracker-AAAA-MM-DD-HHMM.dump
+```
+
+Programa las copias con cron/systemd timer y guárdalas fuera del servidor. El volumen `prt_prod_pgdata` conserva los datos al recrear los contenedores, pero no sustituye una copia de seguridad.
+
+### Checklist de producción
 
 - [ ] `DJANGO_SECRET_KEY` larga y única.
+- [ ] `POSTGRES_PASSWORD` aleatoria en hexadecimal y `.env.production` con permisos `600`.
 - [ ] `DJANGO_ALLOWED_HOSTS` con el dominio real.
 - [ ] `CSRF_TRUSTED_ORIGINS=https://tu-dominio`.
-- [ ] `DATABASE_URL` de PostgreSQL (nunca SQLite).
 - [ ] `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` configurados.
-- [ ] Redirección de Google registrada con HTTPS.
-- [ ] `DEBUG=False` y servicio demo ausente.
-- [ ] `migrate` y `collectstatic` ejecutados tras cada despliegue.
-- [ ] HTTPS activo y renovación automática de Certbot.
+- [ ] URI de redirección de Google registrada con HTTPS.
+- [ ] `config.settings.prod` activo (el login demo no existe).
+- [ ] HTTPS activo y renovación automática de certificados.
 - [ ] `curl https://tu-dominio/health` responde `{"status": "ok", "database": "ok"}`.
-- [ ] Copias de seguridad de PostgreSQL programadas y probadas.
-
-Ejemplo de copia de seguridad:
-
-```bash
-pg_dump -U prtracker -h 127.0.0.1 -Fc prtracker > /var/backups/prtracker-$(date +%F).dump
-```
-
----
+- [ ] Panel `/admin/` con tu usuario promovido.
+- [ ] Autoarranque tras reinicio comprobado.
+- [ ] Copias de seguridad programadas y restauración probada.
 
 ## Decisiones y límites de la V1
 

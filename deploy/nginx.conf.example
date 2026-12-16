@@ -1,6 +1,7 @@
-# /etc/nginx/sites-available/prtracker
-# Sustituye prtracker.example.com y las rutas de certificados.
-# Certbot puede reescribir este archivo para añadir TLS automáticamente.
+# Ejemplo de reverse proxy con Nginx para PR Tracker en producción.
+# Copia este bloque en tu configuración de Nginx y sustituye prtracker.example.com.
+# Los certificados TLS se pueden gestionar con Certbot o el esquema que ya uses.
+# La app escucha en 127.0.0.1:8001 (contenedor Podman) y sirve los estáticos con WhiteNoise.
 
 upstream prtracker_app {
     server 127.0.0.1:8001;
@@ -29,15 +30,6 @@ server {
 
     access_log /var/log/nginx/prtracker.access.log;
     error_log /var/log/nginx/prtracker.error.log;
-
-    # Estáticos recolectados con `collectstatic`.
-    # Si prefieres servirlos solo con WhiteNoise, elimina este bloque.
-    location /static/ {
-        alias /srv/prtracker/staticfiles/;
-        access_log off;
-        expires 30d;
-        add_header Cache-Control "public, immutable";
-    }
 
     location / {
         proxy_pass http://prtracker_app;

@@ -1,6 +1,7 @@
 # Entorno
 .env
 .env.container
+.env.production
 secrets/
 .venv/
 venv/

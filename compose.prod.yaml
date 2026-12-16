@@ -1,0 +1,57 @@
+# Producción con Podman en AlmaLinux: PostgreSQL + Django/Gunicorn con settings de producción.
+# Uso: podman compose -f compose.prod.yaml --env-file .env.production up -d --build
+#
+# - La app escucha solo en 127.0.0.1:${PRT_BIND_PORT:-8001} para que la publique
+#   el proxy inverso con HTTPS (Nginx, Caddy o Traefik ya existente en el servidor).
+# - PostgreSQL no publica puertos al host; los datos viven en el volumen prt_prod_pgdata.
+# - No se carga el usuario demo ni el login de desarrollo.
+
+services:
+  db:
+    image: docker.io/library/postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-prtracker}
+      POSTGRES_USER: ${POSTGRES_USER:-prtracker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - prt_prod_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-prtracker} -d $${POSTGRES_DB:-prtracker}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: localhost/prt-web:prod
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-prtracker}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-prtracker}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      DJANGO_TIME_ZONE: ${DJANGO_TIME_ZONE:-America/Bogota}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-no-reply@prtracker.local}
+      ENABLE_DEV_LOGIN: "False"
+      SEED_DEMO: "0"
+    ports:
+      - "127.0.0.1:${PRT_BIND_PORT:-8001}:8000"
+    healthcheck:
+      test: ["CMD", "python", "/app/scripts/container-healthcheck.py"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  prt_prod_pgdata:
+    name: prt_prod_pgdata
